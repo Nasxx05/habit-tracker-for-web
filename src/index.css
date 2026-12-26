@@ -1,112 +1,86 @@
 @import "tailwindcss";
 
-@theme {
-  /* Surfaces — warm neutrals */
-  --color-bg: #F4F1EA;
-  --color-bg-soft: #EEEAE0;
-  --color-bg-sunken: #E6E1D5;
-  --color-card: #FFFFFF;
-  --color-card-soft: #FBF8F1;
+:root,
+[data-glass-finish="mirror"] {
+  /* Botanical Serenity Palette */
+  --verdant-canvas: #F3F2EA;
+  --verdant-orb-sage: #B7CFA4;
+  --verdant-orb-mist: #E3E9D8;
+  --verdant-orb-champagne: #E8DFC5;
 
-  /* Ink */
-  --color-ink: #1E231F;
-  --color-ink-2: #43493F;
-  --color-ink-3: #6D7268;
-  --color-ink-4: #9AA096;
+  /* Brand Accents */
+  --verdant-sage: #6F935F;
+  --verdant-leaf: #9BC083;
+  --verdant-forest: #1B3123;
+  --verdant-forest-deep: #13251A;
+  --verdant-champagne: #D6B872;
+  --verdant-water: #5FA8C8;
+  --verdant-water-soft: rgba(95, 168, 200, 0.16);
 
-  /* Brand — evolved sage ladder */
-  --color-sage-50: #EFF3ED;
-  --color-sage-100: #DEE7DA;
-  --color-sage-200: #BDCDB6;
-  --color-sage-300: #9DB491;
-  --color-sage-400: #7A9A70;
-  --color-sage-500: #5D8053;
-  --color-forest: #24402E;
-  --color-forest-ink: #19281E;
+  /* Ink Hierarchy */
+  --verdant-ink: #1B3123;
+  --verdant-ink-2: #435749;
+  --verdant-ink-3: #6E8072;
+  --verdant-ink-light: #F5F6F0;
 
-  /* Accents */
-  --color-terracotta: oklch(0.68 0.14 45);
-  --color-terracotta-soft: oklch(0.92 0.05 45);
-  --color-plum: oklch(0.55 0.08 340);
-  --color-plum-soft: oklch(0.94 0.03 340);
-  --color-butter: oklch(0.88 0.09 92);
-  --color-ice: oklch(0.88 0.04 220);
+  /* Light Mirror Glass Surface (High Mirror default) */
+  --glass-bg: rgba(255, 255, 255, 0.62);
+  --glass-bg-strong: rgba(255, 255, 255, 0.76);
+  --glass-bg-sage: rgba(196, 214, 182, 0.32);
+  --glass-blur: 22px;
+  --glass-saturate: 170%;
+  --glass-border: rgba(255, 255, 255, 0.84);
+  --glass-border-subtle: rgba(27, 49, 35, 0.08);
+  --glass-inner-highlight: inset 0 1px 1px rgba(255, 255, 255, 0.95), inset 1px 0 1px rgba(255, 255, 255, 0.55);
+  --glass-shadow: 0 10px 30px -12px rgba(48, 72, 52, 0.14), 0 2px 6px rgba(27, 49, 35, 0.04);
+  --glass-sheen-opacity: 0.48;
 
-  /* Habit palette — 8 hues */
-  --color-h-moss: oklch(0.62 0.09 140);
-  --color-h-sage: oklch(0.68 0.08 155);
-  --color-h-ocean: oklch(0.58 0.09 220);
-  --color-h-sky: oklch(0.70 0.08 235);
-  --color-h-plum: oklch(0.55 0.09 340);
-  --color-h-rose: oklch(0.70 0.09 20);
-  --color-h-clay: oklch(0.65 0.10 50);
-  --color-h-wheat: oklch(0.72 0.08 85);
-
-  /* Semantic */
-  --color-ok: #5D8053;
-  --color-warn: oklch(0.70 0.12 75);
-  --color-bad: oklch(0.62 0.14 25);
-
-  /* Legacy aliases for components not yet fully migrated */
-  --color-sage: #A8C5B8;
-  --color-sage-light: #c3d9cf;
-  --color-mint: #EFF3ED;
-  --color-cream: #F4F1EA;
-  --color-dark: #1E231F;
-  --color-muted: #9AA096;
-  --color-peach: oklch(0.68 0.14 45);
-  --color-peach-light: oklch(0.92 0.05 45);
+  /* Smoked Forest Glass Surface */
+  --forest-glass-bg: rgba(27, 49, 35, 0.90);
+  --forest-glass-blur: 24px;
+  --forest-glass-border: rgba(255, 255, 255, 0.18);
+  --forest-glass-inner: inset 0 1px 1px rgba(255, 255, 255, 0.2);
+  --forest-glass-shadow: 0 18px 38px -12px rgba(17, 34, 23, 0.45), 0 4px 12px rgba(17, 34, 23, 0.22);
 }
 
-/* Dark mode */
-html.dark {
-  --color-bg: #141814;
-  --color-bg-soft: #1A1F1A;
-  --color-bg-sunken: #11140F;
-  --color-card: #1F2521;
-  --color-card-soft: #1A1F1A;
+[data-glass-finish="matte"] {
+  /* Soft Matte Frosted Satin Finish */
+  --glass-bg: rgba(252, 252, 248, 0.84);
+  --glass-bg-strong: rgba(255, 255, 255, 0.92);
+  --glass-bg-sage: rgba(213, 224, 203, 0.44);
+  --glass-blur: 10px;
+  --glass-saturate: 115%;
+  --glass-border: rgba(255, 255, 255, 0.58);
+  --glass-border-subtle: rgba(27, 49, 35, 0.09);
+  --glass-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  --glass-shadow: 0 6px 20px -10px rgba(48, 72, 52, 0.10), 0 1px 3px rgba(27, 49, 35, 0.04);
+  --glass-sheen-opacity: 0.08;
 
-  --color-ink: #ECE9DF;
-  --color-ink-2: #C8C5BA;
-  --color-ink-3: #8F8C82;
-  --color-ink-4: #65665E;
-
-  --color-sage-50: #1F2521;
-  --color-sage-100: #26302A;
-  --color-sage-200: #324038;
-  --color-sage-300: #557062;
-  --color-sage-400: #7B9A87;
-  --color-sage-500: #9DB9A6;
-  --color-forest: #D4E4D2;
-  --color-forest-ink: #E8F0E4;
-
-  --color-cream: #141814;
-  --color-mint: #1F2521;
-  --color-sage-light: #26302A;
-  --color-sage: #7B9A87;
-  --color-dark: #ECE9DF;
-  --color-muted: #8F8C82;
+  --forest-glass-bg: rgba(27, 49, 35, 0.95);
+  --forest-glass-blur: 12px;
+  --forest-glass-border: rgba(255, 255, 255, 0.10);
+  --forest-glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --forest-glass-shadow: 0 12px 26px -10px rgba(17, 34, 23, 0.34);
 }
-html.dark body { background-color: #141814; color: #ECE9DF; }
 
 @layer base {
   *,
   *::before,
   *::after {
     box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
   }
 
+  html,
   body {
     margin: 0;
-    font-family: 'Inter Tight', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
-    font-feature-settings: "ss01", "cv11";
+    padding: 0;
+    background-color: var(--verdant-canvas);
+    color: var(--verdant-ink);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background-color: var(--color-bg);
-    color: var(--color-ink);
-    min-height: 100dvh;
-    letter-spacing: -0.005em;
-    transition: background-color 0.3s, color 0.3s;
+    overflow-x: hidden;
   }
 
   #root {
@@ -114,265 +88,208 @@ html.dark body { background-color: #141814; color: #ECE9DF; }
   }
 }
 
-/* Typography utilities */
-.font-serif {
-  font-family: 'Fraunces', ui-serif, Georgia, 'Times New Roman', serif;
+.font-serif-editorial {
+  font-family: 'Fraunces', Georgia, Cambria, serif;
   font-optical-sizing: auto;
-  letter-spacing: -0.01em;
-}
-.font-mono {
-  font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-feature-settings: "tnum";
   letter-spacing: -0.02em;
 }
+
 .tnum {
   font-variant-numeric: tabular-nums;
 }
 
-/* Rule / separator */
-.rule {
-  border-color: rgba(30,35,31,.08);
-}
-.rule-2 {
-  border-color: rgba(30,35,31,.14);
-}
-html.dark .rule { border-color: rgba(236,233,223,.09); }
-html.dark .rule-2 { border-color: rgba(236,233,223,.16); }
-
-/* Elevation */
-.elevation-1 {
-  box-shadow: 0 1px 2px rgba(30,35,31,.04), 0 1px 1px rgba(30,35,31,.03);
-}
-.elevation-2 {
-  box-shadow: 0 2px 6px rgba(30,35,31,.05), 0 8px 24px rgba(30,35,31,.05);
-}
-html.dark .elevation-1 { box-shadow: 0 1px 2px rgba(0,0,0,.3); }
-html.dark .elevation-2 { box-shadow: 0 2px 6px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.35); }
-
-/* Custom animations */
-@keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+/* Light Mirror Glass Card */
+.mirror-glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-inner-highlight), var(--glass-shadow);
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, backdrop-filter 0.25s ease;
 }
 
-@keyframes slide-up {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
+.mirror-glass-strong {
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-inner-highlight), var(--glass-shadow);
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
-@keyframes slide-down {
-  from { transform: translateY(-20px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+/* Sage-Tinted Elevated Sheet */
+.sage-glass-sheet {
+  background: linear-gradient(180deg, var(--glass-bg-sage) 0%, rgba(227, 233, 216, 0.42) 100%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-inner-highlight), 0 14px 32px -16px rgba(27, 49, 35, 0.12);
 }
 
-@keyframes slide-right {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(0); }
+/* Smoked Forest Glass Card */
+.forest-glass {
+  background: var(--forest-glass-bg);
+  backdrop-filter: blur(var(--forest-glass-blur)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--forest-glass-blur)) saturate(150%);
+  border: 1px solid var(--forest-glass-border);
+  box-shadow: var(--forest-glass-inner), var(--forest-glass-shadow);
+  color: var(--verdant-ink-light);
 }
 
-@keyframes bounce-once {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.2); }
+/* Diagonal Glass Specular Sheen */
+.specular-sheen {
+  position: relative;
+  overflow: hidden;
 }
 
-@keyframes pulse-gentle {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.1); opacity: 0.8; }
+.specular-sheen::after {
+  content: '';
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(
+    115deg,
+    transparent 36%,
+    rgba(255, 255, 255, var(--glass-sheen-opacity)) 48%,
+    rgba(255, 255, 255, 0.08) 54%,
+    transparent 64%
+  );
+  transform: translateX(-110%) rotate(8deg);
+  pointer-events: none;
+  animation: verdantSheenSweep 1.35s cubic-bezier(0.22, 1, 0.36, 1) 0.15s 1 forwards;
 }
 
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+@keyframes verdantSheenSweep {
+  0% {
+    transform: translateX(-110%) rotate(8deg);
+  }
+  100% {
+    transform: translateX(115%) rotate(8deg);
+  }
 }
 
-@keyframes toast-in {
-  from { transform: translateY(100px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+/* Ambient Drifting Mesh Orbs */
+@keyframes orbDriftA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, 24px, 0) scale(1.08);
+  }
 }
 
-@keyframes toast-out {
-  from { transform: translateY(0); opacity: 1; }
-  to { transform: translateY(100px); opacity: 0; }
+@keyframes orbDriftB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-22px, -16px, 0) scale(1.06);
+  }
 }
 
-.animate-fade-in {
-  animation: fade-in 0.3s ease-out;
+@keyframes orbDriftC {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(14px, -22px, 0) scale(1.1);
+  }
 }
 
-.animate-slide-up {
-  animation: slide-up 0.3s ease-out;
+.orb-drift-a {
+  animation: orbDriftA 16s ease-in-out infinite;
+}
+.orb-drift-b {
+  animation: orbDriftB 20s ease-in-out infinite;
+}
+.orb-drift-c {
+  animation: orbDriftC 18s ease-in-out infinite;
 }
 
-.animate-slide-down {
-  animation: slide-down 0.3s ease-out;
+/* Companion Breathing Aura */
+@keyframes auraBreathe {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.14);
+    opacity: 1;
+  }
 }
 
-.animate-slide-right {
-  animation: slide-right 0.3s ease-out;
+.aura-breathe {
+  animation: auraBreathe 4.6s ease-in-out infinite;
 }
 
-.animate-bounce-once {
-  animation: bounce-once 0.4s ease-in-out;
+/* Subtle Horizon Shimmer */
+@keyframes horizonShimmer {
+  0%, 100% {
+    opacity: 0.45;
+    transform: translateX(0);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translateX(10px);
+  }
 }
 
-.animate-pulse-gentle {
-  animation: pulse-gentle 2s ease-in-out infinite;
+.horizon-shimmer {
+  animation: horizonShimmer 7s ease-in-out infinite;
 }
 
-.animate-toast-in {
-  animation: toast-in 0.3s ease-out;
+/* Custom Range Slider */
+input[type='range'].verdant-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
 }
 
-/* Scrollbar styling */
-.hide-scrollbar::-webkit-scrollbar {
+input[type='range'].verdant-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6F935F 0%, #1B3123 100%);
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 3px 10px rgba(27, 49, 35, 0.28);
+  transition: transform 0.15s ease;
+}
+
+input[type='range'].verdant-slider::-webkit-slider-thumb:active {
+  transform: scale(1.15);
+}
+
+input[type='range'].verdant-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6F935F 0%, #1B3123 100%);
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 3px 10px rgba(27, 49, 35, 0.28);
+}
+
+/* Scrollbar Hiding */
+.no-scrollbar::-webkit-scrollbar {
   display: none;
 }
-.hide-scrollbar {
+.no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
-.no-scrollbar::-webkit-scrollbar { display: none; }
-.no-scrollbar { scrollbar-width: none; }
 
-/* Snap scrolling */
-.snap-x {
-  scroll-snap-type: x proximity;
-}
-.snap-center {
-  scroll-snap-align: center;
-}
-
-/* Drag handle styling */
-.drag-handle {
-  cursor: grab;
-  touch-action: none;
-}
-.drag-handle:active {
-  cursor: grabbing;
-}
-.dragging {
-  opacity: 0.5;
-  transform: scale(1.02);
-}
-
-/* Onboarding slide animations */
-@keyframes onboarding-slide-in-left {
-  from { opacity: 0; transform: translateX(60px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes onboarding-slide-in-right {
-  from { opacity: 0; transform: translateX(-60px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-.onboarding-slide-left {
-  animation: onboarding-slide-in-left 0.4s ease-out both;
-}
-
-.onboarding-slide-right {
-  animation: onboarding-slide-in-right 0.4s ease-out both;
-}
-
-/* Tutorial animations */
-@keyframes tutorial-card-enter {
-  from { opacity: 0; transform: scale(0.9); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-@keyframes tutorial-tooltip-enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes tutorial-pulse-ring {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
-}
-
-.tutorial-card-enter {
-  animation: tutorial-card-enter 0.4s ease-out both;
-}
-
-.tutorial-tooltip-enter {
-  animation: tutorial-tooltip-enter 0.3s ease-out both;
-}
-
-.tutorial-pulse-ring {
-  animation: tutorial-pulse-ring 1.5s ease-in-out infinite;
-}
-
-/* Completion celebration bottom sheet */
-@keyframes celebration-sheet-up {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
-}
-
-@keyframes celebration-sheet-down {
-  from { transform: translateY(0); }
-  to { transform: translateY(100%); }
-}
-
-@keyframes fade-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-.celebration-sheet-in {
-  animation: celebration-sheet-up 0.3s ease-out both;
-}
-
-.celebration-sheet-out {
-  animation: celebration-sheet-down 0.25s ease-in both;
-}
-
-.animate-fade-out {
-  animation: fade-out 0.25s ease-in both;
-}
-
-/* Streak loss animations */
-@keyframes flame-out {
-  0% { transform: scale(1); opacity: 1; filter: brightness(1); }
-  40% { transform: scale(1.3); opacity: 1; filter: brightness(1.3); }
-  100% { transform: scale(0.3); opacity: 0; filter: brightness(0.3) grayscale(1); }
-}
-
-@keyframes smoke-rise {
-  0% { opacity: 0; transform: translateY(0) scale(0.5); }
-  30% { opacity: 0.7; transform: translateY(-8px) scale(1); }
-  100% { opacity: 0; transform: translateY(-30px) scale(1.3); }
-}
-
-@keyframes counter-shake {
-  0%, 100% { transform: translateX(0); }
-  10% { transform: translateX(-6px); }
-  20% { transform: translateX(6px); }
-  30% { transform: translateX(-4px); }
-  40% { transform: translateX(4px); }
-  50% { transform: translateX(-2px); }
-  60% { transform: translateX(2px); }
-  70% { transform: translateX(0); }
-}
-
-@keyframes badge-pop {
-  0% { transform: scale(0); }
-  50% { transform: scale(1.2); }
-  70% { transform: scale(0.9); }
-  100% { transform: scale(1); }
-}
-
-.streak-loss-flame {
-  animation: flame-out 1s ease-out 0.3s forwards;
-}
-
-.streak-loss-smoke {
-  animation: smoke-rise 1.2s ease-out 0.8s forwards;
-}
-
-.streak-loss-counter {
-  animation: counter-shake 0.6s ease-out 0.2s;
-}
-
-.badge-pop {
-  animation: badge-pop 0.5s ease-out;
+/* Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .orb-drift-a,
+  .orb-drift-b,
+  .orb-drift-c,
+  .aura-breathe,
+  .horizon-shimmer,
+  .specular-sheen::after {
+    animation: none !important;
+  }
 }

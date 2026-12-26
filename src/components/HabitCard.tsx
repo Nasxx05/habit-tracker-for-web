@@ -1,205 +1,128 @@
-import { useState, useRef } from 'react';
-import confetti from 'canvas-confetti';
-import type { Habit } from '../types/habit';
-import { useHabits } from '../context/HabitContext';
-import { getToday } from '../utils/dateHelpers';
-import CompletionCelebration from './CompletionCelebration';
-import PersonalDetailsModal from './PersonalDetailsModal';
-import HabitGlyph, { getGlyphForHabit } from './HabitGlyph';
-import { TrendBars } from './DataViz';
-import { IconFlame, IconCheck, IconPlus, IconClock, IconSnowflake } from './Icons';
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Check, Clock, Trash2 } from 'lucide-react';
+import type { VerdantHabit } from '../types/verdant';
+import { ICON_META_MAP, formatTargetLabel } from '../theme/tokens';
+import HabitIcon from './HabitIcon';
+import ParticleBurst from './ParticleBurst';
 
 interface HabitCardProps {
-  habit: Habit;
-  tutorialTarget?: boolean;
+  habit: VerdantHabit;
+  isCompleted: boolean;
+  editMode: boolean;
+  onToggle: () => void;
+  onDelete: () => void;
 }
 
-export default function HabitCard({ habit, tutorialTarget }: HabitCardProps) {
-  const { toggleHabit, incrementHabit, selectHabit, hasCollectedDetails } = useHabits();
-  const [isAnimating, setIsAnimating] = useState(false);
-  const [showCelebration, setShowCelebration] = useState(false);
-  const [showDetailsModal, setShowDetailsModal] = useState(false);
-  const wasFirstCompletionRef = useRef(false);
+export default function HabitCard({
+  habit,
+  isCompleted,
+  editMode,
+  onToggle,
+  onDelete,
+}: HabitCardProps) {
+  const [burstKey, setBurstKey] = useState(0);
+  const meta = ICON_META_MAP[habit.icon] || ICON_META_MAP.nutrition;
 
-  const hasFreezeActive = habit.freezeDates && habit.freezeDates.length > 0 && habit.currentStreak > 0 && !habit.isCompletedToday;
-  const { shape, color } = getGlyphForHabit(habit.emoji, habit.category, habit.glyphShape, habit.glyphColor);
-
-  const handleToggle = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!habit.isCompletedToday) {
-      wasFirstCompletionRef.current = habit.completionDates.length === 0;
-      setIsAnimating(true);
-      setTimeout(() => setIsAnimating(false), 400);
-      const newStreak = habit.currentStreak + 1;
-      if (newStreak === 7 || newStreak === 30 || newStreak === 100 || newStreak === 365) {
-        setTimeout(() => {
-          confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
-        }, 200);
-      }
-      setTimeout(() => setShowCelebration(true), 350);
+  const handleToggle = () => {
+    if (!isCompleted) {
+      setBurstKey((k) => k + 1);
     }
-    toggleHabit(habit.id);
-  };
-
-  const handleCardClick = () => {
-    selectHabit(habit.id);
-  };
-
-  const today = getToday();
-  const isQuantitative = !!(habit.targetCount && habit.targetCount > 0);
-  const todayCount = habit.progressByDate?.[today] || 0;
-  const progressPct = isQuantitative ? Math.min(100, Math.round((todayCount / (habit.targetCount as number)) * 100)) : 0;
-  const isPartialQuant = isQuantitative && !habit.isCompletedToday;
-
-  const handleIncrement = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const willComplete = todayCount + 1 >= (habit.targetCount as number);
-    if (willComplete && !habit.isCompletedToday) {
-      wasFirstCompletionRef.current = habit.completionDates.length === 0;
-      setIsAnimating(true);
-      setTimeout(() => setIsAnimating(false), 400);
-      setTimeout(() => setShowCelebration(true), 350);
-    }
-    incrementHabit(habit.id, 1);
+    onToggle();
   };
 
   return (
-    <div
-      onClick={handleCardClick}
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.96 }}
+      transition={{ duration: 0.22 }}
+      className="mirror-glass rounded-[22px] px-3.5 py-3 flex items-center justify-between gap-3 transition-colors"
       style={{
-        background: 'var(--color-card)',
-        borderRadius: 18,
-        padding: '14px 14px 12px',
-        boxShadow: '0 1px 2px rgba(30,35,31,.04)',
-        border: '1px solid rgba(30,35,31,.08)',
-        position: 'relative',
-        overflow: 'hidden',
-        cursor: 'pointer',
-        transform: isAnimating ? 'scale(1.02)' : 'none',
-        transition: 'transform .3s, box-shadow .2s',
+        backgroundColor: isCompleted ? 'rgba(235, 243, 229, 0.72)' : undefined,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <HabitGlyph shape={shape} color={color} size={44} />
-
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-ink)', letterSpacing: -0.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {habit.name}
-            </div>
-            {habit.currentStreak >= 7 && !hasFreezeActive && (
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10, fontWeight: 700, color: 'var(--color-terracotta)', flexShrink: 0 }} className="tnum">
-                <IconFlame size={11} />{habit.currentStreak}
-              </div>
-            )}
-            {hasFreezeActive && (
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10, fontWeight: 700, color: 'var(--color-ice)', flexShrink: 0 }} className="tnum">
-                <IconSnowflake size={11} />{habit.currentStreak}
-              </div>
-            )}
-          </div>
-          <div style={{ fontSize: 11, color: 'var(--color-ink-3)', marginTop: 2, display: 'flex', alignItems: 'center', gap: 5 }}>
-            {habit.target && <span>{habit.target}</span>}
-            {habit.target && habit.category && <span style={{ width: 2, height: 2, borderRadius: 1, background: 'var(--color-ink-4)', display: 'inline-block' }} />}
-            <span>{habit.category}</span>
-            {habit.reminderTime && (
-              <>
-                <span style={{ width: 2, height: 2, borderRadius: 1, background: 'var(--color-ink-4)', display: 'inline-block' }} />
-                <span className="tnum" style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                  <IconClock size={10} />{habit.reminderTime}
-                </span>
-              </>
-            )}
-          </div>
+      {/* Left: Tinted Icon Badge + Title & Metadata */}
+      <div className="flex items-center gap-3 min-w-0 flex-1">
+        <div
+          className="h-10 w-10 rounded-[14px] flex items-center justify-center shrink-0 transition-transform"
+          style={{
+            backgroundColor: meta.bg,
+            color: meta.tint,
+          }}
+        >
+          <HabitIcon id={habit.icon} size={18} strokeWidth={2.1} />
         </div>
 
-        {/* Complete button */}
-        {habit.isCompletedToday ? (
-          <button
-            onClick={handleToggle}
-            data-tutorial={tutorialTarget ? 'complete-btn' : undefined}
-            style={{
-              width: 44, height: 44, borderRadius: 22,
-              background: 'var(--color-forest)',
-              color: '#F5F2E8',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              border: 'none', cursor: 'pointer',
-              boxShadow: '0 4px 10px color-mix(in oklch, var(--color-forest) 25%, transparent)',
-              flexShrink: 0,
-            }}
-            className={isAnimating ? 'animate-bounce-once' : ''}
+        <div className="min-w-0 flex-1">
+          <div
+            className={`text-[14.5px] font-bold tracking-tight truncate transition-colors ${
+              isCompleted ? 'text-[#435749] line-through decoration-[#6F935F]/60' : 'text-[#1B3123]'
+            }`}
           >
-            <IconCheck size={20} />
-          </button>
-        ) : isPartialQuant ? (
-          <button
-            onClick={handleIncrement}
-            data-tutorial={tutorialTarget ? 'complete-btn' : undefined}
-            style={{
-              width: 44, height: 44, borderRadius: 22,
-              border: `1.5px solid ${color}`,
-              background: `color-mix(in oklch, ${color} 12%, transparent)`,
-              color: color,
-              fontWeight: 700, fontSize: 12,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              cursor: 'pointer', flexShrink: 0,
-            }}
-            className="tnum"
-          >
-            +1
-          </button>
-        ) : (
-          <button
-            onClick={handleToggle}
-            data-tutorial={tutorialTarget ? 'complete-btn' : undefined}
-            style={{
-              width: 44, height: 44, borderRadius: 22,
-              border: '1.5px solid rgba(30,35,31,.14)',
-              background: 'transparent',
-              color: 'var(--color-ink-3)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              cursor: 'pointer', flexShrink: 0,
-            }}
-          >
-            <IconPlus size={18} />
-          </button>
-        )}
+            {habit.title}
+          </div>
+          <div className="mt-0.5 flex items-center gap-2 text-[11.5px] font-medium text-[#6E8072]">
+            <span>{formatTargetLabel(habit.targetValue, habit.targetUnit)}</span>
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1 tnum">
+              <Clock size={10.5} />
+              {habit.reminderTime}
+            </span>
+          </div>
+        </div>
       </div>
 
-      {/* Bottom row: trend bars + count */}
-      <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-        <TrendBars completedDates={habit.completionDates} schedule={habit.schedule} days={14} />
-        {isPartialQuant ? (
-          <div style={{ fontSize: 10, color: 'var(--color-ink-3)', fontWeight: 600 }} className="tnum">
-            <span style={{ color: 'var(--color-ink)', fontSize: 12, fontWeight: 700 }}>{todayCount}</span>/{habit.targetCount} today
-          </div>
-        ) : (
-          <div style={{ fontSize: 10, color: 'var(--color-ink-4)', fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase' }}>
-            Last 14d
-          </div>
+      {/* Right: Optional Edit Delete + Tactile Check Button */}
+      <div className="flex items-center gap-2 shrink-0">
+        {editMode && (
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.8 }}
+            onClick={onDelete}
+            aria-label={`Delete ${habit.title}`}
+            className="h-8 w-8 rounded-full flex items-center justify-center text-[#9A4E4E] bg-[#9A4E4E]/10 hover:bg-[#9A4E4E]/20 transition-colors cursor-pointer"
+          >
+            <Trash2 size={14} />
+          </motion.button>
         )}
-      </div>
 
-      {/* Partial progress underline bar */}
-      {isPartialQuant && (
-        <div style={{ position: 'absolute', bottom: 0, left: 0, height: 2, width: `${progressPct}%`, background: color, transition: 'width .5s' }} />
-      )}
-
-      <CompletionCelebration
-        habit={habit}
-        isOpen={showCelebration}
-        onClose={() => {
-          setShowCelebration(false);
-          if (!hasCollectedDetails && wasFirstCompletionRef.current) {
-            setTimeout(() => setShowDetailsModal(true), 300);
+        <motion.button
+          type="button"
+          onClick={handleToggle}
+          aria-label={isCompleted ? `Mark ${habit.title} incomplete` : `Complete ${habit.title}`}
+          aria-pressed={isCompleted}
+          whileTap={{ scale: 0.84 }}
+          animate={{ scale: isCompleted ? [1, 1.14, 1] : 1 }}
+          transition={{ type: 'spring', stiffness: 460, damping: 22 }}
+          className="relative h-10 w-10 rounded-full flex items-center justify-center cursor-pointer transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6F935F]"
+          style={
+            isCompleted
+              ? {
+                  background: 'linear-gradient(145deg, #6F935F 0%, #1B3123 100%)',
+                  boxShadow: '0 6px 14px -4px rgba(27, 49, 35, 0.38)',
+                  color: '#F5F6F0',
+                }
+              : {
+                  backgroundColor: 'rgba(255, 255, 255, 0.72)',
+                  border: '1.5px solid rgba(27, 49, 35, 0.16)',
+                  color: 'transparent',
+                }
           }
-        }}
-      />
-
-      <PersonalDetailsModal
-        isOpen={showDetailsModal}
-        onClose={() => setShowDetailsModal(false)}
-      />
-    </div>
+        >
+          <ParticleBurst burstKey={burstKey} />
+          <motion.span
+            initial={false}
+            animate={{ scale: isCompleted ? 1 : 0.4, opacity: isCompleted ? 1 : 0 }}
+            transition={{ type: 'spring', stiffness: 520, damping: 24 }}
+          >
+            <Check size={18} strokeWidth={2.8} />
+          </motion.span>
+        </motion.button>
+      </div>
+    </motion.div>
   );
 }

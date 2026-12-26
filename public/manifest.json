@@ -1,11 +1,11 @@
 {
-  "name": "Streakly",
-  "short_name": "Streakly",
-  "description": "Build better habits, one day at a time",
+  "name": "Verdant",
+  "short_name": "Verdant",
+  "description": "Calm, botanical mobile habit tracker",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F5F5F0",
-  "theme_color": "#2D4A3E",
+  "background_color": "#F3F2EA",
+  "theme_color": "#1B3123",
   "icons": [
     {
       "src": "/icon-192.png",
