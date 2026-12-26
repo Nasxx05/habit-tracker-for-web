@@ -364,7 +364,7 @@ export default function GoalsView({
         )}
       </section>
 
-      {/* 4. Utility: Reset Demo Data */}
+      {/* 4. Utility: Reset All Progress */}
       <motion.button
         type="button"
         whileTap={{ scale: 0.98 }}
@@ -372,7 +372,7 @@ export default function GoalsView({
         className="mirror-glass-strong w-full h-12 rounded-[20px] flex items-center justify-center gap-2 text-[13.5px] font-bold text-[#1B3123] hover:bg-white/90 transition-colors cursor-pointer"
       >
         <RotateCcw size={15} />
-        Reset Demo Data
+        Reset All Progress
       </motion.button>
     </div>
   );

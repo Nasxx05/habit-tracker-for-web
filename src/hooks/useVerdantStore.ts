@@ -9,8 +9,8 @@ import type {
   VerdantSettings,
   VerdantState,
 } from '../types/verdant';
-import { createSeedState, SEED_HABIT_IDS } from '../data/seedData';
-import { getToday } from '../utils/dateHelpers';
+import { createFreshState, SEED_HABIT_IDS } from '../data/seedData';
+import { formatDate, getToday } from '../utils/dateHelpers';
 import { playChime } from '../utils/gamification';
 import {
   downloadVerdantState,
@@ -18,30 +18,64 @@ import {
   type SyncStatus,
 } from '../lib/verdantSync';
 
-const STORAGE_KEY = 'verdant_habit_state_v1';
+const LEGACY_DEMO_STORAGE_KEY = 'verdant_habit_state_v1';
+const STORAGE_KEY = 'verdant_habit_state_v2';
 
 function loadInitialState(): VerdantState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createSeedState();
-    const parsed = JSON.parse(raw) as Partial<VerdantState>;
-    if (!parsed || !Array.isArray(parsed.habits) || parsed.habits.length === 0) {
-      return createSeedState();
+    // Clear any prior demo-seeded storage so users start completely fresh
+    if (localStorage.getItem(LEGACY_DEMO_STORAGE_KEY)) {
+      localStorage.removeItem(LEGACY_DEMO_STORAGE_KEY);
     }
-    const seed = createSeedState();
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createFreshState();
+    const parsed = JSON.parse(raw) as Partial<VerdantState>;
+    if (!parsed || !Array.isArray(parsed.habits)) {
+      return createFreshState();
+    }
+    const fresh = createFreshState();
     return {
       habits: parsed.habits,
       logsByDate:
-        parsed.logsByDate && typeof parsed.logsByDate === 'object'
-          ? parsed.logsByDate
-          : seed.logsByDate,
-      baseStreak: typeof parsed.baseStreak === 'number' ? parsed.baseStreak : 18,
-      goals: { ...seed.goals, ...(parsed.goals || {}) },
-      settings: { ...seed.settings, ...(parsed.settings || {}) },
+        parsed.logsByDate && typeof parsed.logsByDate === 'object' ? parsed.logsByDate : {},
+      baseStreak: typeof parsed.baseStreak === 'number' ? parsed.baseStreak : 0,
+      goals: { ...fresh.goals, ...(parsed.goals || {}) },
+      settings: { ...fresh.settings, ...(parsed.settings || {}) },
     };
   } catch {
-    return createSeedState();
+    return createFreshState();
   }
+}
+
+/**
+ * Computes real consecutive-day streak where all active habits were completed.
+ */
+function calculateRealStreak(
+  habits: VerdantHabit[],
+  logsByDate: Record<string, DailyLog>,
+  todayStr: string
+): number {
+  if (habits.length === 0) return 0;
+  const validIds = new Set(habits.map((h) => h.id));
+
+  const isDayComplete = (dateStr: string) => {
+    const log = logsByDate[dateStr];
+    if (!log) return false;
+    const count = log.completedIds.filter((id) => validIds.has(id)).length;
+    return count === habits.length;
+  };
+
+  const cursor = new Date(todayStr + 'T12:00:00');
+  if (!isDayComplete(todayStr)) {
+    cursor.setDate(cursor.getDate() - 1);
+  }
+
+  let streak = 0;
+  while (isDayComplete(formatDate(cursor))) {
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
 }
 
 export interface ToastNotice {
@@ -149,8 +183,10 @@ export function useVerdantStore(syncUserId?: string | null) {
 
   const isTodayPerfect = state.habits.length > 0 && todayCompletedCount === state.habits.length;
 
-  // Live streak: baseStreak (18) + 1 when today hits 100% (19d!)
-  const activeStreak = isTodayPerfect ? state.baseStreak + 1 : state.baseStreak;
+  const activeStreak = useMemo(
+    () => calculateRealStreak(state.habits, state.logsByDate, todayStr),
+    [state.habits, state.logsByDate, todayStr]
+  );
 
   const triggerPerfectCheck = useCallback(
     (nextCompletedCount: number, totalCount: number, wasAlreadyPerfect: boolean, dateStr: string) => {
@@ -183,7 +219,7 @@ export function useVerdantStore(syncUserId?: string | null) {
 
         let nextWater = currentLog.waterCount;
         if (targetHabit.isHydration) {
-          nextWater = alreadyDone ? Math.max(0, targetHabit.targetValue - 1) : targetHabit.targetValue;
+          nextWater = alreadyDone ? 0 : targetHabit.targetValue;
         }
 
         if (dateStr === todayStr) {
@@ -382,9 +418,9 @@ export function useVerdantStore(syncUserId?: string | null) {
   }, []);
 
   const resetDemoData = useCallback(() => {
-    const fresh = createSeedState();
+    const fresh = createFreshState();
     setState(fresh);
-    showToast('Demo data restored to default state');
+    showToast('All progress reset to a fresh start');
   }, [showToast]);
 
   return {

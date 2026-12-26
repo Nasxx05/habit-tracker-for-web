@@ -364,7 +364,9 @@ export default function InsightsView({ habits, logsByDate }: InsightsViewProps) 
             </span>
             <div>
               <div className="text-[12.5px] font-bold text-[#F5F6F0]">Best Week</div>
-              <div className="text-[11px] text-[#F5F6F0]/62 tnum">{bestWeek.range}</div>
+              <div className="text-[11px] text-[#F5F6F0]/62 tnum">
+                {bestWeek.pct > 0 ? bestWeek.range : 'Check off habits to begin'}
+              </div>
             </div>
           </div>
           <span className="text-[18px] font-extrabold text-[#D6B872] tnum">
@@ -448,7 +450,9 @@ export default function InsightsView({ habits, logsByDate }: InsightsViewProps) 
                 {topHabitStats.habit.title}
               </h3>
               <p className="text-[11.5px] font-medium text-[#6E8072]">
-                Highest weekly consistency — steady anchor ritual
+                {topHabitStats.rate > 0
+                  ? 'Highest weekly consistency — steady anchor ritual'
+                  : 'Complete your first ritual to start tracking trends'}
               </p>
             </div>
           </div>

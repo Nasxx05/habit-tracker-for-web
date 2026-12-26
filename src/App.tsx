@@ -46,6 +46,7 @@ class ErrorBoundary extends Component<
             type="button"
             onClick={() => {
               localStorage.removeItem('verdant_habit_state_v1');
+              localStorage.removeItem('verdant_habit_state_v2');
               window.location.reload();
             }}
             className="px-5 py-2.5 rounded-full bg-[#1B3123] text-[#F5F6F0] text-xs font-bold cursor-pointer"

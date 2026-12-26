@@ -191,7 +191,9 @@ export default function CompanionView({
           <p className="mt-1.5 text-[12px] font-medium text-[#F5F6F0]/72">
             {isTodayPerfect
               ? 'All rituals complete today — steady momentum secured.'
-              : `Complete today's rituals to reach ${activeStreak + 1} days.`}
+              : activeStreak === 0
+                ? "Complete today's rituals to start your streak."
+                : `Complete today's rituals to reach ${activeStreak + 1} days.`}
           </p>
         </div>
 
@@ -243,7 +245,9 @@ export default function CompanionView({
         <p className="text-[12.5px] leading-relaxed text-[#435749]">
           {isTodayPerfect
             ? 'Your calm consistency is compounding. Every ritual is checked off today—take a breath and enjoy the evening.'
-            : 'Your morning routine is your superpower. Keeping hydration and reading steady has lifted your weekly score.'}
+            : activeStreak === 0
+              ? 'Welcome to Verdant. Check off your daily rituals to build quiet, lasting momentum one day at a time.'
+              : 'Your daily routine is your superpower. Keeping hydration and reading steady lifts your weekly rhythm.'}
         </p>
 
         {/* Tap-to-Cycle Curated Quote Card */}

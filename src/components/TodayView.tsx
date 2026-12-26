@@ -87,21 +87,29 @@ export default function TodayView({
     const todayLog = getLogForDate(todayStr);
     const waterHabit = habits.find((h) => h.isHydration);
     const waterLeft = waterHabit ? Math.max(0, waterHabit.targetValue - todayLog.waterCount) : 0;
+    const doneToday = habits.filter((h) => todayLog.completedIds.includes(h.id)).length;
+    const remaining = habits.length - doneToday;
 
     if (isTodayPerfect) {
-      return `${activeStreak}-day streak protected—every daily ritual complete.`;
+      return activeStreak === 1
+        ? 'Day 1 complete — your new streak has officially begun.'
+        : `${activeStreak}-day streak protected—every daily ritual complete.`;
     }
-    if (waterHabit && waterLeft === 1 && !todayLog.completedIds.includes(waterHabit.id)) {
-      return `One more glass of water to hit your hydration goal & lock in ${activeStreak + 1}d.`;
+    if (doneToday === 0 && todayLog.waterCount === 0) {
+      return 'A fresh day awaits — tap your first ritual below to begin.';
     }
-    if (waterHabit && waterLeft > 1 && !todayLog.completedIds.includes(waterHabit.id)) {
-      return `${waterLeft} glasses left to hit your hydration target today.`;
+    if (remaining === 1 && waterHabit && waterLeft === 1 && !todayLog.completedIds.includes(waterHabit.id)) {
+      return `One more glass of water to hit your hydration goal & reach ${activeStreak + 1}d.`;
     }
-    const remaining = habits.length - habits.filter((h) => todayLog.completedIds.includes(h.id)).length;
     if (remaining === 1) {
-      return `Just 1 ritual left to extend your ${activeStreak}-day streak.`;
+      return activeStreak === 0
+        ? 'Just 1 ritual left to complete your first full day.'
+        : `Just 1 ritual left to extend your ${activeStreak}-day streak.`;
     }
-    return `${activeStreak}-day streak alive—calm, steady progress today.`;
+    if (waterHabit && waterLeft > 0 && todayLog.waterCount > 0 && !todayLog.completedIds.includes(waterHabit.id)) {
+      return `${waterLeft} ${waterLeft === 1 ? 'glass' : 'glasses'} of water left to hit your hydration goal.`;
+    }
+    return `${doneToday} of ${habits.length} rituals complete — calm, steady momentum today.`;
   }, [habits, getLogForDate, todayStr, isTodayPerfect, activeStreak]);
 
   const heroLabel = isViewingToday
