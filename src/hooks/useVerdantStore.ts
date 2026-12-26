@@ -4,12 +4,11 @@ import type {
   DailyLog,
   GlassFinish,
   NewHabitInput,
-  VerdantGoals,
   VerdantHabit,
   VerdantSettings,
   VerdantState,
 } from '../types/verdant';
-import { createFreshState, SEED_HABIT_IDS } from '../data/seedData';
+import { createFreshState } from '../data/seedData';
 import { formatDate, getToday } from '../utils/dateHelpers';
 import { playChime } from '../utils/gamification';
 import {
@@ -18,14 +17,15 @@ import {
   type SyncStatus,
 } from '../lib/verdantSync';
 
-const LEGACY_DEMO_STORAGE_KEY = 'verdant_habit_state_v1';
-const STORAGE_KEY = 'verdant_habit_state_v2';
+const LEGACY_KEYS = ['verdant_habit_state_v1', 'verdant_habit_state_v2'];
+const STORAGE_KEY = 'verdant_habit_state_v3';
 
 function loadInitialState(): VerdantState {
   try {
-    // Clear any prior demo-seeded storage so users start completely fresh
-    if (localStorage.getItem(LEGACY_DEMO_STORAGE_KEY)) {
-      localStorage.removeItem(LEGACY_DEMO_STORAGE_KEY);
+    for (const oldKey of LEGACY_KEYS) {
+      if (localStorage.getItem(oldKey)) {
+        localStorage.removeItem(oldKey);
+      }
     }
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return createFreshState();
@@ -318,7 +318,7 @@ export function useVerdantStore(syncUserId?: string | null) {
         habits: [...prev.habits, newHabit],
       }));
       playChime('complete');
-      showToast(`Added "${trimmed}" to your daily rituals`);
+      showToast(`Added "${trimmed}" to your habits`);
     },
     [state.habits, showToast]
   );
@@ -343,46 +343,32 @@ export function useVerdantStore(syncUserId?: string | null) {
     [state.habits, showToast]
   );
 
-  const updateGoal = useCallback((key: keyof VerdantGoals, nextValue: number) => {
+  const updateHabitTarget = useCallback((habitId: string, nextValue: number) => {
     setState((prev) => {
-      const clamped =
-        key === 'waterGlasses'
-          ? Math.max(2, Math.min(16, nextValue))
-          : Math.max(5, Math.min(120, nextValue));
+      const targetHabit = prev.habits.find((h) => h.id === habitId);
+      if (!targetHabit) return prev;
 
-      const nextGoals: VerdantGoals = {
-        ...prev.goals,
-        [key]: clamped,
-      };
+      const minVal = targetHabit.targetUnit === 'mins' ? 5 : 1;
+      const maxVal = targetHabit.targetUnit === 'mins' ? 180 : 24;
+      const clamped = Math.max(minVal, Math.min(maxVal, nextValue));
 
-      const updatedHabits = prev.habits.map((h) => {
-        if (key === 'waterGlasses' && (h.isHydration || h.id === SEED_HABIT_IDS.water)) {
-          return { ...h, targetValue: clamped };
-        }
-        if (key === 'readingMinutes' && (h.id === SEED_HABIT_IDS.read || h.icon === 'book')) {
-          return { ...h, targetValue: clamped };
-        }
-        if (key === 'joggingMinutes' && (h.id === SEED_HABIT_IDS.jog || h.icon === 'jog')) {
-          return { ...h, targetValue: clamped };
-        }
-        return h;
-      });
+      const updatedHabits = prev.habits.map((h) =>
+        h.id === habitId ? { ...h, targetValue: clamped } : h
+      );
 
-      const todayEntry = prev.logsByDate[getToday()] || { completedIds: [], waterCount: 0 };
-      const hydrationHabit = updatedHabits.find((h) => h.isHydration || h.id === SEED_HABIT_IDS.water);
       let nextLogs = prev.logsByDate;
-
-      if (key === 'waterGlasses' && hydrationHabit) {
+      if (targetHabit.isHydration) {
+        const todayEntry = prev.logsByDate[getToday()] || { completedIds: [], waterCount: 0 };
         const shouldBeDone = todayEntry.waterCount >= clamped;
-        const hasId = todayEntry.completedIds.includes(hydrationHabit.id);
+        const hasId = todayEntry.completedIds.includes(habitId);
         if (shouldBeDone !== hasId) {
           nextLogs = {
             ...prev.logsByDate,
             [getToday()]: {
               ...todayEntry,
               completedIds: shouldBeDone
-                ? [...todayEntry.completedIds, hydrationHabit.id]
-                : todayEntry.completedIds.filter((id) => id !== hydrationHabit.id),
+                ? [...todayEntry.completedIds, habitId]
+                : todayEntry.completedIds.filter((id) => id !== habitId),
             },
           };
         }
@@ -390,7 +376,6 @@ export function useVerdantStore(syncUserId?: string | null) {
 
       return {
         ...prev,
-        goals: nextGoals,
         habits: updatedHabits,
         logsByDate: nextLogs,
       };
@@ -417,7 +402,7 @@ export function useVerdantStore(syncUserId?: string | null) {
     }));
   }, []);
 
-  const resetDemoData = useCallback(() => {
+  const resetAllProgress = useCallback(() => {
     const fresh = createFreshState();
     setState(fresh);
     showToast('All progress reset to a fresh start');
@@ -427,7 +412,6 @@ export function useVerdantStore(syncUserId?: string | null) {
     state,
     habits: state.habits,
     logsByDate: state.logsByDate,
-    goals: state.goals,
     settings: state.settings,
     todayStr,
     todayLog,
@@ -443,9 +427,9 @@ export function useVerdantStore(syncUserId?: string | null) {
     adjustWaterOnDate,
     addHabit,
     deleteHabit,
-    updateGoal,
+    updateHabitTarget,
     setGlassFinish,
     updateSettings,
-    resetDemoData,
+    resetAllProgress,
   };
 }

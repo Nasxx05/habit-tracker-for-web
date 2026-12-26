@@ -7,7 +7,7 @@ import RollingNumber from './RollingNumber';
 interface HeroProgressCardProps {
   habits: VerdantHabit[];
   dayLog: DailyLog;
-  label: string; // e.g., "TODAY'S FOCUS" or "THU SNAPSHOT"
+  label: string;
 }
 
 export default function HeroProgressCard({ habits, dayLog, label }: HeroProgressCardProps) {
@@ -18,7 +18,6 @@ export default function HeroProgressCard({ habits, dayLog, label }: HeroProgress
 
   const focusHabits = habits.slice(0, 3);
 
-  // SVG Ring Geometry
   const size = 104;
   const strokeWidth = 10;
   const radius = (size - strokeWidth) / 2;
@@ -32,7 +31,7 @@ export default function HeroProgressCard({ habits, dayLog, label }: HeroProgress
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
       className="mirror-glass specular-sheen rounded-[28px] p-4 flex items-center justify-between gap-3"
     >
-      {/* Left Column: Top 3 Focus Habits */}
+      {/* Left Column: Focus Habits or Fresh Empty Prompt */}
       <div className="min-w-0 flex-1 space-y-2.5">
         <div className="flex items-center gap-1.5">
           <span className="h-1.5 w-1.5 rounded-full bg-[#6F935F]" />
@@ -41,52 +40,68 @@ export default function HeroProgressCard({ habits, dayLog, label }: HeroProgress
           </span>
         </div>
 
-        <div className="space-y-2">
-          {focusHabits.map((habit) => {
-            const isDone = completedSet.has(habit.id);
-            const meta = ICON_META_MAP[habit.icon] || ICON_META_MAP.nutrition;
-            const statusText = habit.isHydration
-              ? `${dayLog.waterCount}/${habit.targetValue} gl`
-              : isDone
-                ? 'Done'
-                : 'Pending';
+        {focusHabits.length > 0 ? (
+          <div className="space-y-2">
+            {focusHabits.map((habit) => {
+              const isDone = completedSet.has(habit.id);
+              const meta = ICON_META_MAP[habit.icon] || ICON_META_MAP.nutrition;
+              const statusText = habit.isHydration
+                ? `${dayLog.waterCount}/${habit.targetValue} gl`
+                : isDone
+                  ? 'Done'
+                  : 'Pending';
 
-            return (
-              <div key={habit.id} className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
+              return (
+                <div key={habit.id} className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="h-6 w-6 rounded-lg flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: meta.bg, color: meta.tint }}
+                    >
+                      <HabitIcon id={habit.icon} size={13} strokeWidth={2.2} />
+                    </span>
+                    <span
+                      className={`text-[12.5px] font-semibold truncate transition-colors ${
+                        isDone
+                          ? 'text-[#435749] line-through decoration-[#6F935F]/55'
+                          : 'text-[#1B3123]'
+                      }`}
+                    >
+                      {habit.title}
+                    </span>
+                  </div>
                   <span
-                    className="h-6 w-6 rounded-lg flex items-center justify-center shrink-0"
-                    style={{ backgroundColor: meta.bg, color: meta.tint }}
-                  >
-                    <HabitIcon id={habit.icon} size={13} strokeWidth={2.2} />
-                  </span>
-                  <span
-                    className={`text-[12.5px] font-semibold truncate transition-colors ${
-                      isDone ? 'text-[#435749] line-through decoration-[#6F935F]/55' : 'text-[#1B3123]'
+                    className={`text-[11px] font-semibold shrink-0 tnum ${
+                      isDone
+                        ? 'text-[#6F935F]'
+                        : habit.isHydration
+                          ? 'text-[#3D8FB3]'
+                          : 'text-[#6E8072]'
                     }`}
                   >
-                    {habit.title}
+                    {statusText}
                   </span>
                 </div>
-                <span
-                  className={`text-[11px] font-semibold shrink-0 tnum ${
-                    isDone
-                      ? 'text-[#6F935F]'
-                      : habit.isHydration
-                        ? 'text-[#3D8FB3]'
-                        : 'text-[#6E8072]'
-                  }`}
-                >
-                  {statusText}
-                </span>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="space-y-1 pr-1">
+            <p className="text-[13.5px] font-bold text-[#1B3123] leading-snug">
+              Start your routine
+            </p>
+            <p className="text-[11.5px] font-medium text-[#6E8072] leading-relaxed">
+              Tap the + button below to add your first daily habit.
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Right Column: Multi-Tone Animated SVG Progress Ring */}
-      <div className="relative shrink-0 flex items-center justify-center" style={{ width: size, height: size }}>
+      <div
+        className="relative shrink-0 flex items-center justify-center"
+        style={{ width: size, height: size }}
+      >
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
           <defs>
             <linearGradient id="verdantRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">

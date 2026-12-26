@@ -47,6 +47,7 @@ class ErrorBoundary extends Component<
             onClick={() => {
               localStorage.removeItem('verdant_habit_state_v1');
               localStorage.removeItem('verdant_habit_state_v2');
+              localStorage.removeItem('verdant_habit_state_v3');
               window.location.reload();
             }}
             className="px-5 py-2.5 rounded-full bg-[#1B3123] text-[#F5F6F0] text-xs font-bold cursor-pointer"
@@ -179,12 +180,12 @@ function VerdantApp() {
 
           {activeTab === 'goals' && (
             <GoalsView
-              goals={store.goals}
+              habits={store.habits}
               settings={store.settings}
-              onUpdateGoal={store.updateGoal}
+              onUpdateHabitTarget={store.updateHabitTarget}
               onSetGlassFinish={store.setGlassFinish}
               onUpdateSettings={store.updateSettings}
-              onResetDemo={store.resetDemoData}
+              onResetAll={store.resetAllProgress}
               supabaseConfigured={auth.isConfigured}
               authUser={auth.user}
               syncStatus={store.syncStatus}

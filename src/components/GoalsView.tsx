@@ -1,17 +1,29 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Bell, Cloud, CloudOff, LogOut, Minus, Plus, RotateCcw, Sparkles } from 'lucide-react';
+import {
+  Bell,
+  Cloud,
+  CloudOff,
+  LogOut,
+  Minus,
+  Plus,
+  RotateCcw,
+  Sparkles,
+  Target,
+} from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
-import type { GlassFinish, VerdantGoals, VerdantSettings } from '../types/verdant';
+import type { GlassFinish, VerdantHabit, VerdantSettings } from '../types/verdant';
 import type { SyncStatus } from '../lib/verdantSync';
+import { ICON_META_MAP } from '../theme/tokens';
+import HabitIcon from './HabitIcon';
 
 interface GoalsViewProps {
-  goals: VerdantGoals;
+  habits: VerdantHabit[];
   settings: VerdantSettings;
-  onUpdateGoal: (key: keyof VerdantGoals, value: number) => void;
+  onUpdateHabitTarget: (habitId: string, value: number) => void;
   onSetGlassFinish: (finish: GlassFinish) => void;
   onUpdateSettings: (updates: Partial<VerdantSettings>) => void;
-  onResetDemo: () => void;
+  onResetAll: () => void;
   supabaseConfigured: boolean;
   authUser: User | null;
   syncStatus: SyncStatus;
@@ -54,12 +66,12 @@ function GlassSwitch({
 }
 
 export default function GoalsView({
-  goals,
+  habits,
   settings,
-  onUpdateGoal,
+  onUpdateHabitTarget,
   onSetGlassFinish,
   onUpdateSettings,
-  onResetDemo,
+  onResetAll,
   supabaseConfigured,
   authUser,
   syncStatus,
@@ -98,40 +110,6 @@ export default function GoalsView({
     }
   };
 
-  const targetRows: Array<{
-    key: keyof VerdantGoals;
-    title: string;
-    subtitle: string;
-    value: number;
-    step: number;
-    format: (v: number) => string;
-  }> = [
-    {
-      key: 'waterGlasses',
-      title: 'Daily Water Goal',
-      subtitle: 'Glasses per day',
-      value: goals.waterGlasses,
-      step: 1,
-      format: (v) => `${v}`,
-    },
-    {
-      key: 'readingMinutes',
-      title: 'Daily Reading Goal',
-      subtitle: 'Minutes per day',
-      value: goals.readingMinutes,
-      step: 5,
-      format: (v) => `${v}m`,
-    },
-    {
-      key: 'joggingMinutes',
-      title: 'Daily Jogging Goal',
-      subtitle: 'Minutes per day',
-      value: goals.joggingMinutes,
-      step: 5,
-      format: (v) => `${v}m`,
-    },
-  ];
-
   return (
     <div className="px-4 pt-4 space-y-4">
       {/* Header */}
@@ -144,49 +122,84 @@ export default function GoalsView({
         </h1>
       </header>
 
-      {/* 1. Daily Target Steppers */}
-      <section className="mirror-glass rounded-[28px] p-4 space-y-1">
-        <h2 className="text-[14.5px] font-bold text-[#1B3123] pb-2">Daily Targets</h2>
+      {/* 1. Dynamic Daily Targets (Only shows habits the user has created) */}
+      <section className="mirror-glass rounded-[28px] p-4 space-y-2">
+        <h2 className="text-[14.5px] font-bold text-[#1B3123]">Daily Targets</h2>
 
-        <div className="divide-y divide-[#1B3123]/8">
-          {targetRows.map((row) => (
-            <div
-              key={row.key}
-              className="py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-3"
-            >
-              <div>
-                <div className="text-[13.5px] font-bold text-[#1B3123]">{row.title}</div>
-                <div className="text-[11.5px] font-medium text-[#6E8072]">{row.subtitle}</div>
-              </div>
+        {habits.length > 0 ? (
+          <div className="divide-y divide-[#1B3123]/8">
+            {habits.map((habit) => {
+              const step = habit.targetUnit === 'mins' ? 5 : 1;
+              const meta = ICON_META_MAP[habit.icon] || ICON_META_MAP.nutrition;
+              const formattedValue =
+                habit.targetUnit === 'mins'
+                  ? `${habit.targetValue}m`
+                  : `${habit.targetValue}`;
 
-              <div className="flex items-center gap-2.5 shrink-0">
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.88 }}
-                  onClick={() => onUpdateGoal(row.key, row.value - row.step)}
-                  aria-label={`Decrease ${row.title}`}
-                  className="h-8 w-8 rounded-full bg-white/85 border border-[#1B3123]/10 flex items-center justify-center text-[#1B3123] hover:bg-white shadow-xs cursor-pointer"
+              return (
+                <div
+                  key={habit.id}
+                  className="py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-3"
                 >
-                  <Minus size={14} strokeWidth={2.5} />
-                </motion.button>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="h-8 w-8 rounded-[10px] flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: meta.bg, color: meta.tint }}
+                    >
+                      <HabitIcon id={habit.icon} size={15} />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[13.5px] font-bold text-[#1B3123] truncate">
+                        {habit.title}
+                      </div>
+                      <div className="text-[11.5px] font-medium text-[#6E8072] capitalize">
+                        {habit.targetUnit} per day
+                      </div>
+                    </div>
+                  </div>
 
-                <span className="min-w-[42px] text-center text-[14.5px] font-extrabold text-[#1B3123] tnum">
-                  {row.format(row.value)}
-                </span>
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.88 }}
+                      onClick={() => onUpdateHabitTarget(habit.id, habit.targetValue - step)}
+                      aria-label={`Decrease ${habit.title} target`}
+                      className="h-8 w-8 rounded-full bg-white/85 border border-[#1B3123]/10 flex items-center justify-center text-[#1B3123] hover:bg-white shadow-xs cursor-pointer"
+                    >
+                      <Minus size={14} strokeWidth={2.5} />
+                    </motion.button>
 
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.88 }}
-                  onClick={() => onUpdateGoal(row.key, row.value + row.step)}
-                  aria-label={`Increase ${row.title}`}
-                  className="h-8 w-8 rounded-full bg-[#1B3123] text-[#F5F6F0] flex items-center justify-center hover:bg-[#25402F] shadow-sm cursor-pointer"
-                >
-                  <Plus size={14} strokeWidth={2.5} />
-                </motion.button>
-              </div>
+                    <span className="min-w-[42px] text-center text-[14.5px] font-extrabold text-[#1B3123] tnum">
+                      {formattedValue}
+                    </span>
+
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.88 }}
+                      onClick={() => onUpdateHabitTarget(habit.id, habit.targetValue + step)}
+                      aria-label={`Increase ${habit.title} target`}
+                      className="h-8 w-8 rounded-full bg-[#1B3123] text-[#F5F6F0] flex items-center justify-center hover:bg-[#25402F] shadow-sm cursor-pointer"
+                    >
+                      <Plus size={14} strokeWidth={2.5} />
+                    </motion.button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="flex items-center gap-3 py-2">
+            <span className="h-10 w-10 rounded-[14px] bg-[#6F935F]/15 text-[#6F935F] flex items-center justify-center shrink-0">
+              <Target size={18} />
+            </span>
+            <div>
+              <p className="text-[13px] font-bold text-[#1B3123]">No daily targets yet</p>
+              <p className="text-[11.5px] font-medium text-[#6E8072]">
+                Tap + below to add your first habit and customize its daily goal here.
+              </p>
             </div>
-          ))}
-        </div>
+          </div>
+        )}
       </section>
 
       {/* 2. Mirror Glass Finish & Reminders */}
@@ -368,7 +381,7 @@ export default function GoalsView({
       <motion.button
         type="button"
         whileTap={{ scale: 0.98 }}
-        onClick={onResetDemo}
+        onClick={onResetAll}
         className="mirror-glass-strong w-full h-12 rounded-[20px] flex items-center justify-center gap-2 text-[13.5px] font-bold text-[#1B3123] hover:bg-white/90 transition-colors cursor-pointer"
       >
         <RotateCcw size={15} />

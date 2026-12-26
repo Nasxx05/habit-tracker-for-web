@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronRight, Flame, Leaf, SlidersHorizontal } from 'lucide-react';
-import type { DailyLog, HabitCategory, VerdantHabit } from '../types/verdant';
-import { CATEGORIES } from '../theme/tokens';
+import type { DailyLog, VerdantHabit } from '../types/verdant';
 import { formatDate, getGreeting } from '../utils/dateHelpers';
 import HeroProgressCard from './HeroProgressCard';
 import HydrationCard from './HydrationCard';
@@ -24,11 +23,16 @@ interface TodayViewProps {
 
 const WEEKDAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-function getCurrentWeekDates(): Array<{ label: string; dayNum: number; dateStr: string; isFuture: boolean }> {
+function getCurrentWeekDates(): Array<{
+  label: string;
+  dayNum: number;
+  dateStr: string;
+  isFuture: boolean;
+}> {
   const now = new Date();
   now.setHours(12, 0, 0, 0);
   const todayStr = formatDate(now);
-  const jsDay = now.getDay(); // 0=Sun, 1=Mon...
+  const jsDay = now.getDay();
   const mondayOffset = jsDay === 0 ? -6 : 1 - jsDay;
   const monday = new Date(now);
   monday.setDate(now.getDate() + mondayOffset);
@@ -59,7 +63,6 @@ export default function TodayView({
   onOpenCompanion,
 }: TodayViewProps) {
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
-  const [selectedCategory, setSelectedCategory] = useState<'All' | HabitCategory>('All');
   const [editMode, setEditMode] = useState(false);
 
   const weekDays = useMemo(() => getCurrentWeekDates(), []);
@@ -75,15 +78,12 @@ export default function TodayView({
 
   const activeLog = getLogForDate(selectedDate);
   const completedSet = useMemo(() => new Set(activeLog.completedIds), [activeLog.completedIds]);
-  const completedCount = habits.filter((h) => completedSet.has(h.id)).length;
-
-  const filteredHabits = useMemo(() => {
-    if (selectedCategory === 'All') return habits;
-    return habits.filter((h) => h.category === selectedCategory);
-  }, [habits, selectedCategory]);
 
   // Dynamic real-time Companion Whisper micro-copy
   const whisperText = useMemo(() => {
+    if (habits.length === 0) {
+      return 'Welcome to Verdant — tap + below to add your first habit.';
+    }
     const todayLog = getLogForDate(todayStr);
     const waterHabit = habits.find((h) => h.isHydration);
     const waterLeft = waterHabit ? Math.max(0, waterHabit.targetValue - todayLog.waterCount) : 0;
@@ -96,20 +96,22 @@ export default function TodayView({
         : `${activeStreak}-day streak protected—every daily ritual complete.`;
     }
     if (doneToday === 0 && todayLog.waterCount === 0) {
-      return 'A fresh day awaits — tap your first ritual below to begin.';
+      return 'A fresh day awaits — tap your first habit below to begin.';
     }
-    if (remaining === 1 && waterHabit && waterLeft === 1 && !todayLog.completedIds.includes(waterHabit.id)) {
-      return `One more glass of water to hit your hydration goal & reach ${activeStreak + 1}d.`;
+    if (
+      remaining === 1 &&
+      waterHabit &&
+      waterLeft === 1 &&
+      !todayLog.completedIds.includes(waterHabit.id)
+    ) {
+      return `One more glass of water to hit your goal & reach ${activeStreak + 1}d.`;
     }
     if (remaining === 1) {
       return activeStreak === 0
-        ? 'Just 1 ritual left to complete your first full day.'
-        : `Just 1 ritual left to extend your ${activeStreak}-day streak.`;
+        ? 'Just 1 habit left to complete your first full day.'
+        : `Just 1 habit left to extend your ${activeStreak}-day streak.`;
     }
-    if (waterHabit && waterLeft > 0 && todayLog.waterCount > 0 && !todayLog.completedIds.includes(waterHabit.id)) {
-      return `${waterLeft} ${waterLeft === 1 ? 'glass' : 'glasses'} of water left to hit your hydration goal.`;
-    }
-    return `${doneToday} of ${habits.length} rituals complete — calm, steady momentum today.`;
+    return `${doneToday} of ${habits.length} habits complete — calm, steady momentum today.`;
   }, [habits, getLogForDate, todayStr, isTodayPerfect, activeStreak]);
 
   const heroLabel = isViewingToday
@@ -117,7 +119,7 @@ export default function TodayView({
     : `${(selectedDayMeta?.label || 'DAY').toUpperCase()} SNAPSHOT`;
 
   return (
-    <div className="px-4 pt-4 sm:pt-2 space-y-3.5">
+    <div className="px-4 pt-4 space-y-3.5">
       {/* 1. Top Header Row */}
       <header className="flex items-center justify-between gap-2 pt-1">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -158,11 +160,7 @@ export default function TodayView({
           }}
           aria-label={`Current streak ${activeStreak} days`}
         >
-          <Flame
-            size={15}
-            className="text-[#D6B872] fill-[#D6B872]"
-            strokeWidth={2}
-          />
+          <Flame size={15} className="text-[#D6B872] fill-[#D6B872]" strokeWidth={2} />
           <span className="text-[13.5px] font-bold text-[#F5F6F0] tnum flex items-baseline">
             <RollingNumber value={activeStreak} />
             <span>d</span>
@@ -246,26 +244,14 @@ export default function TodayView({
         <ChevronRight size={15} className="text-[#6E8072] shrink-0" />
       </motion.button>
 
-      {/* 5. Curved Sage-Glass "Today's Habits" Sheet */}
-      <section
-        className="sage-glass-sheet rounded-t-[32px] rounded-b-[26px] p-4 space-y-3"
-        aria-label="Daily habits"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="text-[16px] font-extrabold tracking-tight text-[#1B3123]">
-              {isViewingToday ? "Today's Habits" : `${selectedDayMeta?.label || 'Day'}'s Habits`}
-            </h2>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <span className="mirror-glass-strong rounded-full px-2.5 py-1 text-[11px] font-bold text-[#435749] tnum">
-              {completedCount}/{habits.length} done
-            </span>
+      {/* 5. Direct Habit List (No Categories, No 'Today's Habits' Section Box) */}
+      {habits.length > 0 && (
+        <div className="space-y-2.5 pt-0.5">
+          <div className="flex justify-end">
             <button
               type="button"
               onClick={() => setEditMode((v) => !v)}
-              className={`rounded-full px-2.5 py-1 text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer ${
+              className={`rounded-full px-3 py-1 text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer ${
                 editMode
                   ? 'bg-[#1B3123] text-[#F5F6F0]'
                   : 'mirror-glass-strong text-[#435749] hover:text-[#1B3123]'
@@ -275,33 +261,9 @@ export default function TodayView({
               {editMode ? 'Done' : 'Edit'}
             </button>
           </div>
-        </div>
 
-        {/* Category Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          {(['All', ...CATEGORIES] as const).map((cat) => {
-            const active = selectedCategory === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 rounded-full text-[11.5px] font-bold whitespace-nowrap transition-all cursor-pointer ${
-                  active
-                    ? 'bg-[#1B3123] text-[#F5F6F0] shadow-sm'
-                    : 'bg-white/70 text-[#435749] border border-white/80 hover:bg-white/90'
-                }`}
-              >
-                {cat}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Interactive Habit List */}
-        <div className="space-y-2.5">
           <AnimatePresence initial={false}>
-            {filteredHabits.map((habit) =>
+            {habits.map((habit) =>
               habit.isHydration ? (
                 <HydrationCard
                   key={habit.id}
@@ -326,19 +288,8 @@ export default function TodayView({
               )
             )}
           </AnimatePresence>
-
-          {filteredHabits.length === 0 && (
-            <div className="mirror-glass rounded-[22px] p-6 text-center">
-              <p className="text-[13px] font-semibold text-[#435749]">
-                No habits in {selectedCategory} yet.
-              </p>
-              <p className="mt-1 text-[11.5px] text-[#6E8072]">
-                Tap the + button below to add a new ritual.
-              </p>
-            </div>
-          )}
         </div>
-      </section>
+      )}
     </div>
   );
 }

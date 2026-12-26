@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ChevronDown, Trophy } from 'lucide-react';
-import type { DailyLog, HabitCategory, VerdantHabit } from '../types/verdant';
-import { CATEGORIES, CATEGORY_META, ICON_META_MAP } from '../theme/tokens';
+import { ChevronDown, Leaf, Trophy } from 'lucide-react';
+import type { DailyLog, VerdantHabit } from '../types/verdant';
+import { ICON_META_MAP } from '../theme/tokens';
 import { formatDate } from '../utils/dateHelpers';
 import HabitIcon from './HabitIcon';
 
@@ -15,7 +15,7 @@ interface MonthOption {
   key: string;
   label: string;
   year: number;
-  month: number; // 0-indexed
+  month: number;
 }
 
 function getRecentMonths(): MonthOption[] {
@@ -65,8 +65,12 @@ export default function InsightsView({ habits, logsByDate }: InsightsViewProps) 
     for (let w = 0; w < 5; w++) {
       const startDay = w * 7 + 1;
       const endDay = Math.min(daysInMonth, startDay + 6);
-      if (startDay > daysInMonth) {
-        weeks.push({ label: `W${w + 1}`, range: `${shortMonth} ${daysInMonth}`, pct: 0 });
+      if (startDay > daysInMonth || habits.length === 0) {
+        weeks.push({
+          label: `W${w + 1}`,
+          range: `${shortMonth} ${Math.min(startDay, daysInMonth)} – ${shortMonth} ${endDay}`,
+          pct: 0,
+        });
         continue;
       }
 
@@ -89,7 +93,7 @@ export default function InsightsView({ habits, logsByDate }: InsightsViewProps) 
       });
     }
     return weeks;
-  }, [selectedMonth, logsByDate, validHabitIds, totalHabits]);
+  }, [selectedMonth, logsByDate, validHabitIds, totalHabits, habits.length]);
 
   const bestWeek = useMemo(() => {
     let best = weeklyBars[0] || { label: 'W1', range: '', pct: 0 };
@@ -121,7 +125,7 @@ export default function InsightsView({ habits, logsByDate }: InsightsViewProps) 
       const dateStr = formatDate(d);
       const log = logsByDate[dateStr];
       const done = log ? log.completedIds.filter((id) => validHabitIds.has(id)).length : 0;
-      const ratio = done / totalHabits;
+      const ratio = habits.length > 0 ? done / totalHabits : 0;
 
       let level: 0 | 1 | 2 | 3 = 0;
       if (ratio >= 0.85) level = 3;
@@ -139,7 +143,7 @@ export default function InsightsView({ habits, logsByDate }: InsightsViewProps) 
     return cells;
   }, [logsByDate, validHabitIds, totalHabits, habits.length]);
 
-  // 3. Top Habit & 7-point Weekly Consistency Sparkline
+  // 3. Top Habit & Sparkline
   const topHabitStats = useMemo(() => {
     if (habits.length === 0) return null;
     const today = new Date();
@@ -163,7 +167,6 @@ export default function InsightsView({ habits, logsByDate }: InsightsViewProps) 
       }
     });
 
-    // Compute 6 rolling 5-day window points for smooth sparkline
     const points: number[] = [];
     for (let seg = 5; seg >= 0; seg--) {
       let hits = 0;
@@ -183,38 +186,8 @@ export default function InsightsView({ habits, logsByDate }: InsightsViewProps) 
     };
   }, [habits, logsByDate]);
 
-  // 4. Category Breakdown (last 30 days)
-  const categoryStats = useMemo(() => {
-    const today = new Date();
-    today.setHours(12, 0, 0, 0);
-
-    return CATEGORIES.map((cat: HabitCategory) => {
-      const catHabits = habits.filter((h) => h.category === cat);
-      if (catHabits.length === 0) {
-        return { category: cat, count: 0, pct: 0 };
-      }
-      let completed = 0;
-      const possible = catHabits.length * 30;
-      for (let i = 0; i < 30; i++) {
-        const d = new Date(today);
-        d.setDate(today.getDate() - i);
-        const log = logsByDate[formatDate(d)];
-        if (!log) continue;
-        catHabits.forEach((h) => {
-          if (log.completedIds.includes(h.id)) completed++;
-        });
-      }
-      return {
-        category: cat,
-        count: catHabits.length,
-        pct: Math.round((completed / possible) * 100),
-      };
-    });
-  }, [habits, logsByDate]);
-
-  // Build smooth SVG sparkline path
   const sparklineData = useMemo(() => {
-    const pts = topHabitStats?.points || [40, 60, 60, 80, 80, 100];
+    const pts = topHabitStats?.points || [0, 0, 0, 0, 0, 0];
     const w = 280;
     const h = 64;
     const padX = 10;
@@ -253,7 +226,7 @@ export default function InsightsView({ habits, logsByDate }: InsightsViewProps) 
   };
 
   return (
-    <div className="px-4 pt-4 sm:pt-2 space-y-3.5">
+    <div className="px-4 pt-4 space-y-3.5">
       {/* Header */}
       <header className="pt-1">
         <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#6E8072]">
@@ -274,7 +247,6 @@ export default function InsightsView({ habits, logsByDate }: InsightsViewProps) 
             <p className="text-[11px] text-[#F5F6F0]/60">Weekly completion rhythm</p>
           </div>
 
-          {/* Interactive Month Selector Pill */}
           <button
             type="button"
             onClick={() => {
@@ -310,7 +282,6 @@ export default function InsightsView({ habits, logsByDate }: InsightsViewProps) 
                   onMouseLeave={() => setActiveWeekIdx(null)}
                   className="relative h-full flex flex-col items-center justify-end gap-2 group cursor-pointer focus:outline-none"
                 >
-                  {/* Interactive Tooltip */}
                   {isSelected && (
                     <motion.div
                       initial={{ opacity: 0, y: 4 }}
@@ -326,13 +297,18 @@ export default function InsightsView({ habits, logsByDate }: InsightsViewProps) 
                       key={`${selectedMonth.key}-${idx}-${bar.pct}`}
                       initial={{ height: 0 }}
                       animate={{ height: `${barHeightPct}%` }}
-                      transition={{ type: 'spring', stiffness: 140, damping: 20, delay: idx * 0.05 }}
+                      transition={{
+                        type: 'spring',
+                        stiffness: 140,
+                        damping: 20,
+                        delay: idx * 0.05,
+                      }}
                       className="w-full rounded-[10px]"
                       style={{
                         background: isPeak
                           ? 'linear-gradient(180deg, #D6B872 0%, #9BC083 55%, #5A7F4D 100%)'
                           : 'linear-gradient(180deg, #9BC083 0%, #6F935F 60%, rgba(111, 147, 95, 0.4) 100%)',
-                        opacity: isSelected || isPeak ? 1 : 0.85,
+                        opacity: bar.pct === 0 ? 0.35 : isSelected || isPeak ? 1 : 0.85,
                       }}
                     />
                   </div>
@@ -369,9 +345,7 @@ export default function InsightsView({ habits, logsByDate }: InsightsViewProps) 
               </div>
             </div>
           </div>
-          <span className="text-[18px] font-extrabold text-[#D6B872] tnum">
-            {bestWeek.pct}%
-          </span>
+          <span className="text-[18px] font-extrabold text-[#D6B872] tnum">{bestWeek.pct}%</span>
         </div>
       </section>
 
@@ -392,7 +366,6 @@ export default function InsightsView({ habits, logsByDate }: InsightsViewProps) 
           </div>
         </div>
 
-        {/* 10-Column × 7-Row Grid */}
         <div className="grid grid-cols-10 gap-1.5">
           {heatmapGrid.map((cell) => {
             const isPicked = selectedHeatCell?.dateStr === cell.dateStr;
@@ -412,11 +385,10 @@ export default function InsightsView({ habits, logsByDate }: InsightsViewProps) 
           })}
         </div>
 
-        {/* Interactive Heatmap Tooltip Strip */}
         <div className="flex items-center justify-between text-[11px] font-semibold text-[#6E8072] pt-0.5">
           <span>
             {selectedHeatCell
-              ? `${selectedHeatCell.label} · ${selectedHeatCell.done}/${selectedHeatCell.total} rituals done`
+              ? `${selectedHeatCell.label} · ${selectedHeatCell.done}/${selectedHeatCell.total} habits done`
               : 'Tap any square to inspect daily activity'}
           </span>
           <span className="tnum text-[#435749]">70 days</span>
@@ -424,121 +396,97 @@ export default function InsightsView({ habits, logsByDate }: InsightsViewProps) 
       </section>
 
       {/* 3. Top Habit & Sparkline Card */}
-      {topHabitStats && (
-        <section className="mirror-glass rounded-[26px] p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#6E8072]">
-              TOP HABIT
-            </span>
-            <span className="rounded-full bg-[#6F935F]/15 px-2.5 py-0.5 text-[11.5px] font-bold text-[#1B3123] tnum">
-              {topHabitStats.rate}%
-            </span>
-          </div>
+      <section className="mirror-glass rounded-[26px] p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#6E8072]">
+            TOP HABIT
+          </span>
+          <span className="rounded-full bg-[#6F935F]/15 px-2.5 py-0.5 text-[11.5px] font-bold text-[#1B3123] tnum">
+            {topHabitStats ? `${topHabitStats.rate}%` : '0%'}
+          </span>
+        </div>
 
-          <div className="flex items-center gap-3">
-            <div
-              className="h-10 w-10 rounded-[14px] flex items-center justify-center shrink-0"
-              style={{
-                backgroundColor: (ICON_META_MAP[topHabitStats.habit.icon] || ICON_META_MAP.water).bg,
-                color: (ICON_META_MAP[topHabitStats.habit.icon] || ICON_META_MAP.water).tint,
-              }}
-            >
-              <HabitIcon id={topHabitStats.habit.icon} size={19} />
+        {topHabitStats ? (
+          <>
+            <div className="flex items-center gap-3">
+              <div
+                className="h-10 w-10 rounded-[14px] flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: (ICON_META_MAP[topHabitStats.habit.icon] || ICON_META_MAP.water)
+                    .bg,
+                  color: (ICON_META_MAP[topHabitStats.habit.icon] || ICON_META_MAP.water).tint,
+                }}
+              >
+                <HabitIcon id={topHabitStats.habit.icon} size={19} />
+              </div>
+              <div>
+                <h3 className="text-[15px] font-bold text-[#1B3123] leading-tight">
+                  {topHabitStats.habit.title}
+                </h3>
+                <p className="text-[11.5px] font-medium text-[#6E8072]">
+                  {topHabitStats.rate > 0
+                    ? 'Highest weekly consistency — steady anchor habit'
+                    : 'Complete your first habit to start tracking trends'}
+                </p>
+              </div>
+            </div>
+
+            <div className="w-full pt-1">
+              <svg
+                viewBox={`0 0 ${sparklineData.w} ${sparklineData.h}`}
+                className="w-full h-[64px] overflow-visible"
+                aria-label="Top habit consistency trend"
+              >
+                <defs>
+                  <linearGradient id="sparkAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#6F935F" stopOpacity="0.32" />
+                    <stop offset="100%" stopColor="#6F935F" stopOpacity="0.0" />
+                  </linearGradient>
+                </defs>
+                <motion.path
+                  d={sparklineData.areaPath}
+                  fill="url(#sparkAreaGrad)"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.6 }}
+                />
+                <motion.path
+                  d={sparklineData.linePath}
+                  fill="none"
+                  stroke="#6F935F"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 0.9, ease: 'easeOut' }}
+                />
+                {sparklineData.coords.map((pt, i) => (
+                  <circle
+                    key={i}
+                    cx={pt.x}
+                    cy={pt.y}
+                    r={i === sparklineData.coords.length - 1 ? 4 : 3}
+                    fill={i === sparklineData.coords.length - 1 ? '#1B3123' : '#F5F6F0'}
+                    stroke="#6F935F"
+                    strokeWidth="2"
+                  />
+                ))}
+              </svg>
+            </div>
+          </>
+        ) : (
+          <div className="flex items-center gap-3 py-1">
+            <div className="h-10 w-10 rounded-[14px] bg-[#6F935F]/15 text-[#6F935F] flex items-center justify-center shrink-0">
+              <Leaf size={18} />
             </div>
             <div>
-              <h3 className="text-[15px] font-bold text-[#1B3123] leading-tight">
-                {topHabitStats.habit.title}
-              </h3>
+              <h3 className="text-[14px] font-bold text-[#1B3123] leading-tight">No habits yet</h3>
               <p className="text-[11.5px] font-medium text-[#6E8072]">
-                {topHabitStats.rate > 0
-                  ? 'Highest weekly consistency — steady anchor ritual'
-                  : 'Complete your first ritual to start tracking trends'}
+                Add a habit with the + button to start building consistency trends.
               </p>
             </div>
           </div>
-
-          {/* Animated Smooth SVG Area Sparkline */}
-          <div className="w-full pt-1">
-            <svg
-              viewBox={`0 0 ${sparklineData.w} ${sparklineData.h}`}
-              className="w-full h-[64px] overflow-visible"
-              aria-label="Top habit consistency trend"
-            >
-              <defs>
-                <linearGradient id="sparkAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#6F935F" stopOpacity="0.32" />
-                  <stop offset="100%" stopColor="#6F935F" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-              <motion.path
-                d={sparklineData.areaPath}
-                fill="url(#sparkAreaGrad)"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.6 }}
-              />
-              <motion.path
-                d={sparklineData.linePath}
-                fill="none"
-                stroke="#6F935F"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={{ duration: 0.9, ease: 'easeOut' }}
-              />
-              {sparklineData.coords.map((pt, i) => (
-                <circle
-                  key={i}
-                  cx={pt.x}
-                  cy={pt.y}
-                  r={i === sparklineData.coords.length - 1 ? 4 : 3}
-                  fill={i === sparklineData.coords.length - 1 ? '#1B3123' : '#F5F6F0'}
-                  stroke="#6F935F"
-                  strokeWidth="2"
-                />
-              ))}
-            </svg>
-          </div>
-        </section>
-      )}
-
-      {/* 4. Category Breakdown */}
-      <section className="mirror-glass rounded-[26px] p-4 space-y-3">
-        <h2 className="text-[14.5px] font-bold text-[#1B3123]">Category Breakdown</h2>
-        <div className="space-y-3">
-          {categoryStats.map((row) => {
-            const meta = CATEGORY_META[row.category];
-            return (
-              <div key={row.category} className="space-y-1.5">
-                <div className="flex items-center justify-between text-[12.5px]">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: meta.accent }}
-                    />
-                    <span className="font-bold text-[#1B3123]">{row.category}</span>
-                    <span className="text-[11px] font-medium text-[#6E8072] tnum">
-                      {row.count} {row.count === 1 ? 'habit' : 'habits'}
-                    </span>
-                  </div>
-                  <span className="font-bold text-[#1B3123] tnum">{row.pct}%</span>
-                </div>
-                <div className="h-2 w-full rounded-full bg-[#1B3123]/8 overflow-hidden">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${row.pct}%` }}
-                    transition={{ type: 'spring', stiffness: 120, damping: 20 }}
-                    className="h-full rounded-full"
-                    style={{
-                      background: `linear-gradient(90deg, ${meta.accent} 0%, #1B3123 100%)`,
-                    }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        )}
       </section>
     </div>
   );

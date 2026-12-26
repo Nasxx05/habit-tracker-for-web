@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, Clock } from 'lucide-react';
-import type { HabitCategory, HabitIconId, NewHabitInput } from '../types/verdant';
-import { ACTIVITY_ICONS, CATEGORIES, ICON_META_MAP } from '../theme/tokens';
+import type { HabitIconId, NewHabitInput } from '../types/verdant';
+import { ACTIVITY_ICONS, ICON_META_MAP } from '../theme/tokens';
 import HabitIcon from './HabitIcon';
 
 interface AddHabitSheetProps {
@@ -14,14 +14,12 @@ interface AddHabitSheetProps {
 export default function AddHabitSheet({ isOpen, onClose, onAdd }: AddHabitSheetProps) {
   const [title, setTitle] = useState('');
   const [selectedIcon, setSelectedIcon] = useState<HabitIconId>('jog');
-  const [category, setCategory] = useState<HabitCategory>('Health');
   const [goalValue, setGoalValue] = useState<number>(30);
   const [reminderTime, setReminderTime] = useState('08:00');
   const [titleError, setTitleError] = useState(false);
 
   const iconMeta = ICON_META_MAP[selectedIcon];
 
-  // Sync slider defaults when activity icon changes
   const handleSelectIcon = (iconId: HabitIconId) => {
     setSelectedIcon(iconId);
     const meta = ICON_META_MAP[iconId];
@@ -37,8 +35,7 @@ export default function AddHabitSheet({ isOpen, onClose, onAdd }: AddHabitSheetP
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
-  const sliderRatio =
-    (goalValue - iconMeta.min) / Math.max(1, iconMeta.max - iconMeta.min);
+  const sliderRatio = (goalValue - iconMeta.min) / Math.max(1, iconMeta.max - iconMeta.min);
   const clampedPct = Math.max(0, Math.min(100, sliderRatio * 100));
 
   const unitShort =
@@ -57,7 +54,7 @@ export default function AddHabitSheet({ isOpen, onClose, onAdd }: AddHabitSheetP
     onAdd({
       title: title.trim(),
       icon: selectedIcon,
-      category,
+      category: 'Health',
       targetValue: goalValue,
       targetUnit: iconMeta.defaultUnit,
       reminderTime,
@@ -95,11 +92,13 @@ export default function AddHabitSheet({ isOpen, onClose, onAdd }: AddHabitSheetP
             transition={{ type: 'spring', stiffness: 360, damping: 34 }}
             className="relative z-10 w-full max-w-[480px] max-h-[90%] overflow-y-auto no-scrollbar rounded-t-[34px] px-5 pt-3 pb-7 space-y-4"
             style={{
-              background: 'linear-gradient(180deg, rgba(246, 247, 241, 0.92) 0%, rgba(235, 240, 229, 0.94) 100%)',
+              background:
+                'linear-gradient(180deg, rgba(246, 247, 241, 0.92) 0%, rgba(235, 240, 229, 0.94) 100%)',
               backdropFilter: 'blur(26px) saturate(160%)',
               WebkitBackdropFilter: 'blur(26px) saturate(160%)',
               borderTop: '1px solid rgba(255, 255, 255, 0.92)',
-              boxShadow: '0 -18px 44px rgba(17, 34, 23, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.95)',
+              boxShadow:
+                '0 -18px 44px rgba(17, 34, 23, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.95)',
               paddingBottom: 'max(26px, env(safe-area-inset-bottom))',
             }}
           >
@@ -182,33 +181,7 @@ export default function AddHabitSheet({ isOpen, onClose, onAdd }: AddHabitSheetP
               </div>
             </div>
 
-            {/* 3. Category Pills */}
-            <div className="space-y-2">
-              <span className="block text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#6E8072]">
-                CATEGORY
-              </span>
-              <div className="grid grid-cols-4 gap-1.5">
-                {CATEGORIES.map((cat) => {
-                  const active = category === cat;
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setCategory(cat)}
-                      className={`h-9 rounded-full text-[11.5px] font-bold transition-all cursor-pointer ${
-                        active
-                          ? 'bg-[#1B3123] text-[#F5F6F0] shadow-sm'
-                          : 'bg-white/75 border border-white/90 text-[#435749] hover:bg-white'
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 4. Daily Goal Slider with Floating Value Bubble */}
+            {/* 3. Daily Goal Slider with Floating Value Bubble */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#6E8072]">
@@ -220,7 +193,6 @@ export default function AddHabitSheet({ isOpen, onClose, onAdd }: AddHabitSheetP
               </div>
 
               <div className="relative pt-8 pb-1">
-                {/* Live Floating Value Bubble Directly Above Thumb */}
                 <div
                   className="pointer-events-none absolute top-0 -translate-x-1/2 transition-[left] duration-75"
                   style={{
@@ -248,7 +220,7 @@ export default function AddHabitSheet({ isOpen, onClose, onAdd }: AddHabitSheetP
               </div>
             </div>
 
-            {/* 5. Reminder Time */}
+            {/* 4. Reminder Time */}
             <div className="rounded-[18px] bg-white/78 border border-white/95 px-4 h-12 flex items-center justify-between">
               <span className="text-[13px] font-bold text-[#1B3123]">Reminder Time</span>
               <label className="flex items-center gap-1.5 cursor-pointer">
@@ -262,7 +234,7 @@ export default function AddHabitSheet({ isOpen, onClose, onAdd }: AddHabitSheetP
               </label>
             </div>
 
-            {/* 6. Full-Width Glowing Primary CTA */}
+            {/* 5. Full-Width Glowing Primary CTA */}
             <motion.button
               type="submit"
               whileTap={{ scale: 0.975 }}

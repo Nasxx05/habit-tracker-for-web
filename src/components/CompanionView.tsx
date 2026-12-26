@@ -2,15 +2,15 @@ import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Award,
-  BookOpen,
+  CalendarCheck2,
   Check,
-  Droplets,
   Flame,
-  Flower2,
-  Footprints,
   Leaf,
+  PlusCircle,
   Shield,
   Sparkles,
+  Sun,
+  Trophy,
 } from 'lucide-react';
 import type { DailyLog, VerdantHabit } from '../types/verdant';
 import { CURATED_QUOTES } from '../theme/tokens';
@@ -50,14 +50,15 @@ export default function CompanionView({
     const mondayOffset = jsDay === 0 ? -6 : 1 - jsDay;
     const monday = new Date(now);
     monday.setDate(now.getDate() + mondayOffset);
+    const validIds = new Set(habits.map((h) => h.id));
 
     return WEEK_INITIALS.map((initial, idx) => {
       const d = new Date(monday);
       d.setDate(monday.getDate() + idx);
       const dStr = formatDate(d);
       const log = logsByDate[dStr];
-      const doneCount = log ? log.completedIds.length : 0;
-      const done = habits.length > 0 && doneCount >= Math.max(1, habits.length - 1) && dStr <= todayStr;
+      const doneCount = log ? log.completedIds.filter((id) => validIds.has(id)).length : 0;
+      const done = habits.length > 0 && doneCount === habits.length && dStr <= todayStr;
       const isToday = dStr === todayStr;
       return {
         initial,
@@ -65,82 +66,78 @@ export default function CompanionView({
         isToday,
       };
     });
-  }, [logsByDate, habits.length, todayStr, isTodayPerfect]);
+  }, [logsByDate, habits, todayStr, isTodayPerfect]);
 
-  // Dynamic Achievements computed from real state
+  // Dynamic, habit-agnostic Achievements (no Hydration achievement)
   const achievements = useMemo(() => {
-    const todayLog = logsByDate[todayStr] || { completedIds: [], waterCount: 0 };
-    const waterHabit = habits.find((h) => h.isHydration);
-    const waterPct = waterHabit
-      ? Math.min(100, Math.round((todayLog.waterCount / Math.max(1, waterHabit.targetValue)) * 100))
-      : 100;
+    const validIds = new Set(habits.map((h) => h.id));
+    let totalCompletions = 0;
+    let perfectDays = 0;
 
-    const countHabitLogs = (iconId: string) => {
-      const target = habits.find((h) => h.icon === iconId);
-      if (!target) return 0;
-      return Object.values(logsByDate).filter((l) => l.completedIds.includes(target.id)).length;
-    };
-
-    const readingDays = countHabitLogs('book');
-    const jogDays = countHabitLogs('jog');
-    const meditateDays = countHabitLogs('meditate');
+    Object.values(logsByDate).forEach((log) => {
+      const count = log.completedIds.filter((id) => validIds.has(id)).length;
+      totalCompletions += count;
+      if (habits.length > 0 && count === habits.length) {
+        perfectDays++;
+      }
+    });
 
     return [
       {
+        id: 'first-step',
+        title: 'First Step',
+        hint: totalCompletions >= 1 ? 'First habit completed' : 'Complete your 1st habit',
+        progress: totalCompletions >= 1 ? 100 : 0,
+        unlocked: totalCompletions >= 1,
+        icon: Sun,
+      },
+      {
+        id: 'habit-builder',
+        title: 'Habit Builder',
+        hint: `${Math.min(habits.length, 3)}/3 active habits`,
+        progress: Math.min(100, Math.round((habits.length / 3) * 100)),
+        unlocked: habits.length >= 3,
+        icon: PlusCircle,
+      },
+      {
         id: 'spark-7',
         title: '7-Day Spark',
-        hint: 'Maintain a 7-day streak',
+        hint: `${Math.min(activeStreak, 7)}/7 day streak`,
         progress: Math.min(100, Math.round((activeStreak / 7) * 100)),
         unlocked: activeStreak >= 7,
         icon: Leaf,
       },
       {
-        id: 'hydration-hero',
-        title: 'Hydration Hero',
-        hint: waterPct >= 100 ? 'Daily water goal reached' : `${todayLog.waterCount}/${waterHabit?.targetValue || 8} glasses today`,
-        progress: waterPct,
-        unlocked: waterPct >= 100,
-        icon: Droplets,
-      },
-      {
-        id: 'bookworm',
-        title: 'Bookworm',
-        hint: `${readingDays} reading sessions logged`,
-        progress: Math.min(100, Math.round((readingDays / 15) * 100)),
-        unlocked: readingDays >= 15,
-        icon: BookOpen,
+        id: 'perfect-week',
+        title: 'Perfect Week',
+        hint: `${Math.min(perfectDays, 7)}/7 complete days`,
+        progress: Math.min(100, Math.round((perfectDays / 7) * 100)),
+        unlocked: perfectDays >= 7,
+        icon: CalendarCheck2,
       },
       {
         id: 'fortress-18',
         title: '18-Day Fortress',
-        hint: activeStreak >= 18 ? 'Unbroken botanical rhythm' : `${activeStreak}/18 streak days`,
+        hint: `${Math.min(activeStreak, 18)}/18 day streak`,
         progress: Math.min(100, Math.round((activeStreak / 18) * 100)),
         unlocked: activeStreak >= 18,
         icon: Award,
       },
       {
-        id: 'early-runner',
-        title: 'Early Runner',
-        hint: `${jogDays}/20 jog sessions`,
-        progress: Math.min(100, Math.round((jogDays / 20) * 100)),
-        unlocked: jogDays >= 20,
-        icon: Footprints,
-      },
-      {
-        id: 'zen-mind',
-        title: 'Zen Mind',
-        hint: `${meditateDays}/25 mindful days`,
-        progress: Math.min(100, Math.round((meditateDays / 25) * 100)),
-        unlocked: meditateDays >= 25,
-        icon: Flower2,
+        id: 'master-30',
+        title: '30-Day Master',
+        hint: `${Math.min(activeStreak, 30)}/30 day streak`,
+        progress: Math.min(100, Math.round((activeStreak / 30) * 100)),
+        unlocked: activeStreak >= 30,
+        icon: Trophy,
       },
     ];
-  }, [habits, logsByDate, activeStreak, todayStr]);
+  }, [habits, logsByDate, activeStreak]);
 
   const unlockedCount = achievements.filter((a) => a.unlocked).length;
 
   return (
-    <div className="px-4 pt-4 sm:pt-2 space-y-3.5">
+    <div className="px-4 pt-4 space-y-3.5">
       {/* 1. Smoked-Forest Breathing Aura & Streak Card */}
       <section className="forest-glass specular-sheen rounded-[28px] p-5 space-y-4">
         <div className="flex items-center justify-between">
@@ -189,11 +186,13 @@ export default function CompanionView({
           </div>
 
           <p className="mt-1.5 text-[12px] font-medium text-[#F5F6F0]/72">
-            {isTodayPerfect
-              ? 'All rituals complete today — steady momentum secured.'
-              : activeStreak === 0
-                ? "Complete today's rituals to start your streak."
-                : `Complete today's rituals to reach ${activeStreak + 1} days.`}
+            {habits.length === 0
+              ? 'Add your first habit to begin building a streak.'
+              : isTodayPerfect
+                ? 'All habits complete today — steady momentum secured.'
+                : activeStreak === 0
+                  ? "Complete today's habits to start your streak."
+                  : `Complete today's habits to reach ${activeStreak + 1} days.`}
           </p>
         </div>
 
@@ -244,10 +243,10 @@ export default function CompanionView({
 
         <p className="text-[12.5px] leading-relaxed text-[#435749]">
           {isTodayPerfect
-            ? 'Your calm consistency is compounding. Every ritual is checked off today—take a breath and enjoy the evening.'
+            ? 'Your calm consistency is compounding. Every habit is checked off today—take a breath and enjoy the evening.'
             : activeStreak === 0
-              ? 'Welcome to Verdant. Check off your daily rituals to build quiet, lasting momentum one day at a time.'
-              : 'Your daily routine is your superpower. Keeping hydration and reading steady lifts your weekly rhythm.'}
+              ? 'Welcome to Verdant. Add your habits and check them off daily to build quiet, lasting momentum.'
+              : 'Your daily routine is your superpower. Showing up gently each day lifts your weekly rhythm.'}
         </p>
 
         {/* Tap-to-Cycle Curated Quote Card */}
@@ -292,7 +291,6 @@ export default function CompanionView({
 
       {/* 3. Scenic Serenity Card */}
       <section className="mirror-glass relative rounded-[26px] overflow-hidden h-[138px] flex flex-col justify-between p-4">
-        {/* Layered Sage Mountain / Horizon SVG Illustration */}
         <svg
           viewBox="0 0 360 140"
           preserveAspectRatio="none"
@@ -312,19 +310,16 @@ export default function CompanionView({
           <rect width="360" height="140" fill="url(#serenitySky)" />
           <circle cx="290" cy="36" r="34" fill="url(#serenitySun)" className="horizon-shimmer" />
           <circle cx="290" cy="36" r="12" fill="#F8F2DE" opacity="0.92" />
-          {/* Distant Mountain Ridge */}
           <path
             d="M0 98 Q 65 56, 130 82 T 260 72 T 360 88 L 360 140 L 0 140 Z"
             fill="#B7CFA4"
             opacity="0.72"
           />
-          {/* Mid Ridge */}
           <path
             d="M0 112 Q 95 74, 185 102 T 360 92 L 360 140 L 0 140 Z"
             fill="#6F935F"
             opacity="0.78"
           />
-          {/* Foreground Forest Silhouette */}
           <path
             d="M0 124 Q 110 100, 220 120 T 360 110 L 360 140 L 0 140 Z"
             fill="#1B3123"
@@ -377,7 +372,8 @@ export default function CompanionView({
                     style={
                       badge.unlocked
                         ? {
-                            background: 'linear-gradient(135deg, rgba(214, 184, 114, 0.28), rgba(155, 192, 131, 0.28))',
+                            background:
+                              'linear-gradient(135deg, rgba(214, 184, 114, 0.28), rgba(155, 192, 131, 0.28))',
                             color: '#1B3123',
                             border: '1px solid rgba(214, 184, 114, 0.45)',
                           }
