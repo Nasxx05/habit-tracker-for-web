@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Clock, Trash2 } from 'lucide-react';
+import { Check, Clock, Lock, Trash2 } from 'lucide-react';
 import type { VerdantHabit } from '../types/verdant';
 import { ICON_META_MAP, formatTargetLabel } from '../theme/tokens';
 import HabitIcon from './HabitIcon';
@@ -10,6 +10,7 @@ interface HabitCardProps {
   habit: VerdantHabit;
   isCompleted: boolean;
   editMode: boolean;
+  locked?: boolean;
   onToggle: () => void;
   onDelete: () => void;
 }
@@ -18,6 +19,7 @@ export default function HabitCard({
   habit,
   isCompleted,
   editMode,
+  locked = false,
   onToggle,
   onDelete,
 }: HabitCardProps) {
@@ -25,6 +27,7 @@ export default function HabitCard({
   const meta = ICON_META_MAP[habit.icon] || ICON_META_MAP.nutrition;
 
   const handleToggle = () => {
+    if (locked) return;
     if (!isCompleted) {
       setBurstKey((k) => k + 1);
     }
@@ -93,12 +96,21 @@ export default function HabitCard({
         <motion.button
           type="button"
           onClick={handleToggle}
-          aria-label={isCompleted ? `Mark ${habit.title} incomplete` : `Complete ${habit.title}`}
+          disabled={locked}
+          aria-label={
+            locked
+              ? `${habit.title} (${isCompleted ? 'completed' : 'missed'}, read-only)`
+              : isCompleted
+                ? `Mark ${habit.title} incomplete`
+                : `Complete ${habit.title}`
+          }
           aria-pressed={isCompleted}
-          whileTap={{ scale: 0.84 }}
-          animate={{ scale: isCompleted ? [1, 1.14, 1] : 1 }}
+          whileTap={locked ? undefined : { scale: 0.84 }}
+          animate={{ scale: !locked && isCompleted ? [1, 1.14, 1] : 1 }}
           transition={{ type: 'spring', stiffness: 460, damping: 22 }}
-          className="relative h-10 w-10 rounded-full flex items-center justify-center cursor-pointer transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6F935F]"
+          className={`relative h-10 w-10 rounded-full flex items-center justify-center transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6F935F] ${
+            locked ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
+          }`}
           style={
             isCompleted
               ? {
@@ -106,21 +118,31 @@ export default function HabitCard({
                   boxShadow: '0 6px 14px -4px rgba(27, 49, 35, 0.38)',
                   color: '#F5F6F0',
                 }
-              : {
-                  backgroundColor: 'rgba(255, 255, 255, 0.72)',
-                  border: '1.5px solid rgba(27, 49, 35, 0.16)',
-                  color: 'transparent',
-                }
+              : locked
+                ? {
+                    backgroundColor: 'rgba(27, 49, 35, 0.06)',
+                    border: '1.5px solid rgba(27, 49, 35, 0.12)',
+                    color: '#6E8072',
+                  }
+                : {
+                    backgroundColor: 'rgba(255, 255, 255, 0.72)',
+                    border: '1.5px solid rgba(27, 49, 35, 0.16)',
+                    color: 'transparent',
+                  }
           }
         >
           <ParticleBurst burstKey={burstKey} />
-          <motion.span
-            initial={false}
-            animate={{ scale: isCompleted ? 1 : 0.4, opacity: isCompleted ? 1 : 0 }}
-            transition={{ type: 'spring', stiffness: 520, damping: 24 }}
-          >
-            <Check size={18} strokeWidth={2.8} />
-          </motion.span>
+          {locked && !isCompleted ? (
+            <Lock size={14} strokeWidth={2.2} />
+          ) : (
+            <motion.span
+              initial={false}
+              animate={{ scale: isCompleted ? 1 : 0.4, opacity: isCompleted ? 1 : 0 }}
+              transition={{ type: 'spring', stiffness: 520, damping: 24 }}
+            >
+              <Check size={18} strokeWidth={2.8} />
+            </motion.span>
+          )}
         </motion.button>
       </div>
     </motion.div>

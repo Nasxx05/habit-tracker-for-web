@@ -201,6 +201,7 @@ export function useVerdantStore(syncUserId?: string | null) {
 
   const toggleHabitOnDate = useCallback(
     (habitId: string, dateStr: string) => {
+      if (dateStr !== todayStr) return;
       const targetHabit = state.habits.find((h) => h.id === habitId);
       if (!targetHabit) return;
 
@@ -249,6 +250,7 @@ export function useVerdantStore(syncUserId?: string | null) {
 
   const adjustWaterOnDate = useCallback(
     (dateStr: string, delta: number) => {
+      if (dateStr !== todayStr) return;
       const hydrationHabit = state.habits.find((h) => h.isHydration);
       if (!hydrationHabit) return;
 

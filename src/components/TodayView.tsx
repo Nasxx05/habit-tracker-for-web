@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronRight, Flame, Leaf, SlidersHorizontal } from 'lucide-react';
+import { ChevronRight, Flame, Leaf, Lock, SlidersHorizontal } from 'lucide-react';
 import type { DailyLog, VerdantHabit } from '../types/verdant';
 import { formatDate, getGreeting } from '../utils/dateHelpers';
 import HeroProgressCard from './HeroProgressCard';
@@ -247,11 +247,29 @@ export default function TodayView({
       {/* 5. Direct Habit List (No Categories, No 'Today's Habits' Section Box) */}
       {habits.length > 0 && (
         <div className="space-y-2.5 pt-0.5">
-          <div className="flex justify-end">
+          <div className="flex items-center justify-between gap-2">
+            {!isViewingToday ? (
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="mirror-glass-strong rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#6E8072] inline-flex items-center gap-1">
+                  <Lock size={10.5} />
+                  {selectedDate < todayStr ? 'Past day · Read-only' : 'Upcoming · Locked'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDate(todayStr)}
+                  className="rounded-full px-2.5 py-1 text-[11px] font-bold bg-[#1B3123] text-[#F5F6F0] cursor-pointer"
+                >
+                  Back to Today
+                </button>
+              </div>
+            ) : (
+              <span />
+            )}
+
             <button
               type="button"
               onClick={() => setEditMode((v) => !v)}
-              className={`rounded-full px-3 py-1 text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer ${
+              className={`rounded-full px-3 py-1 text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer shrink-0 ${
                 editMode
                   ? 'bg-[#1B3123] text-[#F5F6F0]'
                   : 'mirror-glass-strong text-[#435749] hover:text-[#1B3123]'
@@ -271,6 +289,7 @@ export default function TodayView({
                   waterCount={activeLog.waterCount}
                   isCompleted={completedSet.has(habit.id)}
                   editMode={editMode}
+                  locked={!isViewingToday}
                   onIncrement={() => onAdjustWater(selectedDate, 1)}
                   onDecrement={() => onAdjustWater(selectedDate, -1)}
                   onToggleComplete={() => onToggleHabit(habit.id, selectedDate)}
@@ -282,6 +301,7 @@ export default function TodayView({
                   habit={habit}
                   isCompleted={completedSet.has(habit.id)}
                   editMode={editMode}
+                  locked={!isViewingToday}
                   onToggle={() => onToggleHabit(habit.id, selectedDate)}
                   onDelete={() => onDeleteHabit(habit.id)}
                 />

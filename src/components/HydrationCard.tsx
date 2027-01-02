@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Clock, Droplets, Minus, Plus, Trash2 } from 'lucide-react';
+import { Check, Clock, Droplets, Lock, Minus, Plus, Trash2 } from 'lucide-react';
 import type { VerdantHabit } from '../types/verdant';
 import ParticleBurst from './ParticleBurst';
 
@@ -9,6 +9,7 @@ interface HydrationCardProps {
   waterCount: number;
   isCompleted: boolean;
   editMode: boolean;
+  locked?: boolean;
   onIncrement: () => void;
   onDecrement: () => void;
   onToggleComplete: () => void;
@@ -20,6 +21,7 @@ export default function HydrationCard({
   waterCount,
   isCompleted,
   editMode,
+  locked = false,
   onIncrement,
   onDecrement,
   onToggleComplete,
@@ -30,6 +32,7 @@ export default function HydrationCard({
   const fillPct = Math.min(100, Math.round((waterCount / target) * 100));
 
   const handleAddGlass = () => {
+    if (locked) return;
     if (!isCompleted && waterCount + 1 >= target) {
       setBurstKey((k) => k + 1);
     }
@@ -37,6 +40,7 @@ export default function HydrationCard({
   };
 
   const handleCheckToggle = () => {
+    if (locked) return;
     if (!isCompleted) {
       setBurstKey((k) => k + 1);
     }
@@ -117,12 +121,21 @@ export default function HydrationCard({
           <motion.button
             type="button"
             onClick={handleCheckToggle}
-            aria-label={isCompleted ? 'Mark Drink Water incomplete' : 'Complete Drink Water'}
+            disabled={locked}
+            aria-label={
+              locked
+                ? `Drink Water (${isCompleted ? 'completed' : 'missed'}, read-only)`
+                : isCompleted
+                  ? 'Mark Drink Water incomplete'
+                  : 'Complete Drink Water'
+            }
             aria-pressed={isCompleted}
-            whileTap={{ scale: 0.84 }}
-            animate={{ scale: isCompleted ? [1, 1.14, 1] : 1 }}
+            whileTap={locked ? undefined : { scale: 0.84 }}
+            animate={{ scale: !locked && isCompleted ? [1, 1.14, 1] : 1 }}
             transition={{ type: 'spring', stiffness: 460, damping: 22 }}
-            className="relative h-10 w-10 rounded-full flex items-center justify-center cursor-pointer transition-all"
+            className={`relative h-10 w-10 rounded-full flex items-center justify-center transition-all ${
+              locked ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
+            }`}
             style={
               isCompleted
                 ? {
@@ -130,21 +143,31 @@ export default function HydrationCard({
                     boxShadow: '0 6px 14px -4px rgba(27, 49, 35, 0.35)',
                     color: '#F5F6F0',
                   }
-                : {
-                    backgroundColor: 'rgba(255, 255, 255, 0.78)',
-                    border: '1.5px solid rgba(95, 168, 200, 0.48)',
-                    color: 'transparent',
-                  }
+                : locked
+                  ? {
+                      backgroundColor: 'rgba(27, 49, 35, 0.06)',
+                      border: '1.5px solid rgba(27, 49, 35, 0.12)',
+                      color: '#6E8072',
+                    }
+                  : {
+                      backgroundColor: 'rgba(255, 255, 255, 0.78)',
+                      border: '1.5px solid rgba(95, 168, 200, 0.48)',
+                      color: 'transparent',
+                    }
             }
           >
             <ParticleBurst burstKey={burstKey} />
-            <motion.span
-              initial={false}
-              animate={{ scale: isCompleted ? 1 : 0.4, opacity: isCompleted ? 1 : 0 }}
-              transition={{ type: 'spring', stiffness: 520, damping: 24 }}
-            >
-              <Check size={18} strokeWidth={2.8} />
-            </motion.span>
+            {locked && !isCompleted ? (
+              <Lock size={14} strokeWidth={2.2} />
+            ) : (
+              <motion.span
+                initial={false}
+                animate={{ scale: isCompleted ? 1 : 0.4, opacity: isCompleted ? 1 : 0 }}
+                transition={{ type: 'spring', stiffness: 520, damping: 24 }}
+              >
+                <Check size={18} strokeWidth={2.8} />
+              </motion.span>
+            )}
           </motion.button>
         </div>
       </div>
@@ -165,40 +188,46 @@ export default function HydrationCard({
           />
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {waterCount > 0 && (
+        {!locked ? (
+          <div className="flex items-center gap-1.5 shrink-0">
+            {waterCount > 0 && (
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.9 }}
+                onClick={onDecrement}
+                aria-label="Remove 1 glass of water"
+                className="h-7 w-7 rounded-full flex items-center justify-center bg-white/75 border border-[#5FA8C8]/30 text-[#2E7A9C] hover:bg-white transition-colors cursor-pointer"
+              >
+                <Minus size={12} strokeWidth={2.5} />
+              </motion.button>
+            )}
             <motion.button
               type="button"
-              whileTap={{ scale: 0.9 }}
-              onClick={onDecrement}
-              aria-label="Remove 1 glass of water"
-              className="h-7 w-7 rounded-full flex items-center justify-center bg-white/75 border border-[#5FA8C8]/30 text-[#2E7A9C] hover:bg-white transition-colors cursor-pointer"
+              whileTap={{ scale: 0.93 }}
+              onClick={handleAddGlass}
+              className="h-7 px-3 rounded-full flex items-center gap-1 text-[11.5px] font-bold tnum transition-all cursor-pointer"
+              style={{
+                background: isCompleted
+                  ? 'rgba(111, 147, 95, 0.22)'
+                  : 'rgba(95, 168, 200, 0.22)',
+                border: isCompleted
+                  ? '1px solid rgba(111, 147, 95, 0.40)'
+                  : '1px solid rgba(95, 168, 200, 0.45)',
+                color: isCompleted ? '#1B3123' : '#1E6280',
+              }}
             >
-              <Minus size={12} strokeWidth={2.5} />
+              <Plus size={12} strokeWidth={2.6} />
+              <span>1 glass</span>
+              <span className="opacity-75">
+                ({waterCount}/{target})
+              </span>
             </motion.button>
-          )}
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.93 }}
-            onClick={handleAddGlass}
-            className="h-7 px-3 rounded-full flex items-center gap-1 text-[11.5px] font-bold tnum transition-all cursor-pointer"
-            style={{
-              background: isCompleted
-                ? 'rgba(111, 147, 95, 0.22)'
-                : 'rgba(95, 168, 200, 0.22)',
-              border: isCompleted
-                ? '1px solid rgba(111, 147, 95, 0.40)'
-                : '1px solid rgba(95, 168, 200, 0.45)',
-              color: isCompleted ? '#1B3123' : '#1E6280',
-            }}
-          >
-            <Plus size={12} strokeWidth={2.6} />
-            <span>1 glass</span>
-            <span className="opacity-75">
-              ({waterCount}/{target})
-            </span>
-          </motion.button>
-        </div>
+          </div>
+        ) : (
+          <span className="text-[11px] font-semibold text-[#6E8072] shrink-0 tnum">
+            {waterCount}/{target} logged
+          </span>
+        )}
       </div>
     </motion.div>
   );
